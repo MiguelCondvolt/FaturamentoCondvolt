@@ -2,6 +2,7 @@ const express = require('express');
 const multer = require('multer');
 const XLSX = require('xlsx');
 const path = require('path');
+const crypto = require('crypto');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -118,7 +119,17 @@ function isScrapRow(row, headers) {
   return headers.some(header => normalizeText(row[header]).includes('sucata'));
 }
 
-app.post('/api/importar', upload.single('arquivo'), (req, res) => {
+// Proteção no servidor: nunca expor a senha no JavaScript enviado ao navegador.
+// Configure UPLOAD_PASSWORD no ambiente local e no Render.
+function requireUploadPassword(req, res, next) {
+  const expected = process.env.UPLOAD_PASSWORD;
+  if (!expected) return res.status(503).json({ error: 'Importação bloqueada: configure UPLOAD_PASSWORD no servidor.' });
+  const provided = req.get('X-Upload-Password') || '';
+  const a = Buffer.from(provided), b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return res.status(403).json({ error: 'Senha de importação incorreta.' });
+  next();
+}
+app.post('/api/importar', requireUploadPassword, upload.single('arquivo'), (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ error: 'Selecione um arquivo Excel.' });
 

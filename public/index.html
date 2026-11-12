@@ -38,6 +38,8 @@
       <button class="tab" data-tab="canal">Canal</button>
       <button class="tab" data-tab="comissao">Comissão</button>
       <button class="tab" data-tab="sucata">Sucata</button>
+      <button class="tab" data-tab="vendedores">Vendedores</button>
+      <button class="tab" data-tab="comparativo">Comparativo Anual</button>
       <button class="tab" data-tab="dados">Dados</button>
     </nav>
 
@@ -110,6 +112,28 @@
         <div class="panel-title"><div><span class="eyebrow">SUCATA</span><h1>Análise específica</h1></div></div>
         <div class="metrics metrics-3"><article class="metric-card accent-gold"><span>Faturamento</span><strong id="sTotal">R$ 0,00</strong></article><article class="metric-card"><span>Pedidos</span><strong id="sPedidos">0</strong></article><article class="metric-card"><span>Ticket médio</span><strong id="sTicket">R$ 0,00</strong></article></div>
         <div class="grid-2"><article class="card chart-card"><div class="section-head"><div><span class="eyebrow">EVOLUÇÃO</span><h2>Faturamento de sucata por mês</h2></div></div><div id="sucataMes" class="chart"></div></article><article class="card"><div class="section-head"><div><span class="eyebrow">CLIENTES</span><h2>Faturamento por cliente</h2></div></div><div id="sucataCliente" class="ranking"></div></article></div>
+      </section>
+
+      <section class="tab-panel" id="panel-vendedores">
+        <div class="panel-title"><div><span class="eyebrow">EQUIPE COMERCIAL</span><h1>Desempenho dos vendedores</h1></div><select id="sellerFilter" aria-label="Selecionar vendedor"><option value="">Todos os vendedores</option></select></div>
+        <div class="metrics metrics-4">
+          <article class="metric-card accent"><span>Faturamento</span><strong id="vRevenue">—</strong><small id="vShare">Participação no total</small></article>
+          <article class="metric-card"><span>Margem</span><strong id="vMargin">—</strong><small id="vMarginPct">Margem %</small></article>
+          <article class="metric-card"><span>Comissões</span><strong id="vCommission">—</strong><small id="vCommissionPct">Comissão % da receita</small></article>
+          <article class="metric-card"><span>Pedidos</span><strong id="vOrders">—</strong><small id="vOrdersPct">Participação nos pedidos</small></article>
+        </div>
+        <div class="grid-2"><article class="card"><div class="section-head"><h2>Ranking de faturamento · participação %</h2></div><div id="sellerRevenue" class="ranking"></div></article><article class="card"><div class="section-head"><h2>Margem % por vendedor</h2></div><div id="sellerMargin" class="ranking"></div></article></div>
+        <div class="grid-2"><article class="card"><div class="section-head"><h2>Comissão por vendedor · participação %</h2></div><div id="sellerCommission" class="ranking"></div></article><article class="card"><div class="section-head"><h2>Clientes dos vendedores · participação %</h2></div><div id="sellerClients" class="ranking"></div></article></div>
+        <article class="card"><h2>Tabela interativa de vendedores</h2><p class="table-note">Clique em uma linha para abrir os registros do vendedor.</p><div class="table-wrap"><table><thead><tr><th>Vendedor</th><th>Faturamento</th><th>% faturamento</th><th>Margem R$</th><th>Margem %</th><th>Comissão</th><th>Comissão %</th><th>Pedidos</th></tr></thead><tbody id="sellerTable"></tbody></table></div></article>
+      </section>
+
+      <section class="tab-panel" id="panel-comparativo">
+        <div class="panel-title"><div><span class="eyebrow">EVOLUÇÃO HISTÓRICA</span><h1>Comparativo entre anos</h1></div></div>
+        <div class="compare-controls"><label>Ano base <select id="compareBase"></select></label><label>Ano comparado <select id="compareTarget"></select></label><label><input type="checkbox" id="compareSameMonths" checked /> Comparar apenas meses disponíveis em ambos</label></div>
+        <p id="compareNotice" class="compare-notice"></p>
+        <div class="metrics metrics-4"><article class="metric-card"><span>Faturamento ano base</span><strong id="cmpBase">—</strong></article><article class="metric-card"><span>Faturamento ano comparado</span><strong id="cmpTarget">—</strong></article><article class="metric-card accent"><span>Variação %</span><strong id="cmpGrowth">—</strong></article><article class="metric-card"><span>Variação de margem</span><strong id="cmpMargin">—</strong><small>pontos percentuais</small></article></div>
+        <article class="card"><h2>Faturamento mensal lado a lado</h2><div id="compareChart" class="compare-chart"></div></article>
+        <article class="card"><h2>Comparativo mensal detalhado</h2><div class="table-wrap"><table><thead><tr><th>Mês</th><th>Ano base</th><th>Ano comparado</th><th>Variação R$</th><th>Variação %</th><th>Margem % base</th><th>Margem % comparado</th></tr></thead><tbody id="compareTable"></tbody></table></div></article>
       </section>
 
       <section class="tab-panel" id="panel-dados">

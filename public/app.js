@@ -9,6 +9,9 @@ const searchInput = document.getElementById('search');
 const filterYear = document.getElementById('filterYear');
 const filterMonth = document.getElementById('filterMonth');
 const clearFilters = document.getElementById('clearFilters');
+const appShell = document.querySelector('.app-shell');
+let uploadPassword = '';
+let selectedDrillContext = null;
 
 let dataset = null;
 let currentRows = [];
@@ -26,6 +29,12 @@ const regionsByUf = {
   PR:'Sul', RS:'Sul', SC:'Sul'
 };
 
+fileInput.addEventListener('click', (event) => {
+  // Solicita antes de abrir o seletor, mas a autorização efetiva ocorre no servidor.
+  const entered = window.prompt('Senha para importar/atualizar a planilha Excel:');
+  if (entered === null || !entered.trim()) { event.preventDefault(); uploadPassword = ''; return; }
+  uploadPassword = entered;
+});
 fileInput.addEventListener('change', () => {
   const file = fileInput.files[0];
   fileName.textContent = file ? file.name : '.xlsx ou .xls · até 20 MB';
@@ -35,6 +44,8 @@ uploadForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   const file = fileInput.files[0];
   if (!file) return showMessage('Selecione um arquivo Excel.', 'error');
+  if (!uploadPassword) { uploadPassword = window.prompt('Senha para atualizar o dashboard:') || ''; }
+  if (!uploadPassword) return showMessage('Informe a senha de importação.', 'error');
 
   submitBtn.disabled = true;
   submitBtn.textContent = 'Processando...';
@@ -43,10 +54,11 @@ uploadForm.addEventListener('submit', async (event) => {
   try {
     const formData = new FormData();
     formData.append('arquivo', file);
-    const response = await fetch('/api/importar', { method: 'POST', body: formData });
+    const response = await fetch('/api/importar', { method: 'POST', headers: { 'X-Upload-Password': uploadPassword }, body: formData });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || 'Não foi possível importar o arquivo.');
 
+    uploadPassword = '';
     dataset = data;
     currentRows = data.linhas;
     currentHeaders = data.headers;
@@ -58,6 +70,7 @@ uploadForm.addEventListener('submit', async (event) => {
     renderAll();
     showMessage('Dashboard atualizado com sucesso.', 'success');
   } catch (error) {
+    uploadPassword = '';
     showMessage(error.message, 'error');
   } finally {
     submitBtn.disabled = false;
@@ -89,6 +102,8 @@ function populateFilters() {
   const years = [...new Set(dates.map(d => d.slice(0,4)))].sort();
   filterYear.innerHTML = '<option value="">Todos os anos</option>' + years.map(y => `<option value="${y}">${y}</option>`).join('');
   populateMonthFilter();
+  populateCompareYears(years);
+  populateSellers();
 }
 
 function populateMonthFilter() {
@@ -125,7 +140,10 @@ function renderAll() {
   renderCanal(mainRows);
   renderComissao(mainRows);
   renderSucata(scrapRows);
+  renderSellers(mainRows);
+  renderComparison();
   renderDataTable();
+  addMetricComparisons(mainRows, scrapRows);
 }
 
 function uniqueOrders(rows) {
@@ -325,6 +343,7 @@ function renderRanking(id, items, formatter, limit=10, sort=true) {
     return;
   }
   const max = Math.max(...list.map(x => Math.abs(x.value)), 1);
+  const totalValues = items.reduce((acc,x)=>acc+(Number.isFinite(x.value)?x.value:0),0);
   list.forEach(item => {
     const row = document.createElement('div');
     row.className = 'rank-row';
@@ -340,7 +359,7 @@ function renderRanking(id, items, formatter, limit=10, sort=true) {
     track.appendChild(fill);
     const value = document.createElement('div');
     value.className = 'rank-value';
-    value.textContent = formatter(item.value);
+    value.textContent = formatter(item.value) + (totalValues > 0 && !/(Pct|Margin|Margem|fretePct|canalMargem|margemCanal)/i.test(id) ? ` · ${pct(item.value,totalValues)}` : '');
     row.classList.add('drill-clickable'); row.tabIndex=0; row.setAttribute('role','button');
     row.setAttribute('aria-label', `Detalhar ${item.label}`);
     row.addEventListener('click', () => openDrill(id,item.label));
@@ -368,6 +387,9 @@ function renderDataTable() {
       td.textContent = String(row[h] ?? '');
       tr.appendChild(td);
     });
+    tr.classList.add('drill-clickable'); tr.tabIndex=0;
+    tr.addEventListener('click',()=>openRecordDrill(row));
+    tr.addEventListener('keydown',e=>{if(e.key==='Enter'){openRecordDrill(row);}});
     body.appendChild(tr);
   });
 }
@@ -415,9 +437,9 @@ function openDrill(id,label){
   drillPage=0;drillSearch.value='';drillSelect.value='__faturamento';
   document.getElementById('drillTitle').textContent=title;
   document.getElementById('drillSubtitle').textContent=`Seleção: ${field==='month'?formatMonth(label):label} · ${integer.format(drillRows.length)} linhas da planilha`;
-  dashboard.classList.add('hidden');tabs.classList.add('hidden');drill.classList.remove('hidden');
+  appShell.classList.add('hidden');drill.classList.remove('hidden');
   document.getElementById('drillFilterNote').textContent=`Filtros originais: ${filterYear.value||'todos os anos'} / ${filterMonth.value?monthName(filterMonth.value):'todos os meses'}`;
-  renderDrill();window.scrollTo(0,0);
+  renderDrill();window.scrollTo({top:0,behavior:'instant'});drill.scrollIntoView({block:'start',behavior:'instant'});
 }
 function drillFiltered(){
  const q=drillSearch.value.trim().toLocaleLowerCase('pt-BR');
@@ -431,13 +453,13 @@ function drillRank(container,rows,key,metric){
  if(!items.length){container.textContent='Sem dados para a seleção.';return;}
  items.forEach(([name,val],i)=>{const el=document.createElement('div');el.className='drill-rank';
  const a=document.createElement('span');a.textContent=`${i+1}. ${name}`;
- const b=document.createElement('strong');b.textContent=money.format(val);
+ const b=document.createElement('strong');b.textContent=money.format(val) + (sum(rows,metric)>0?` · ${pct(val,sum(rows,metric))}`:'');
  el.append(a,b);container.append(el);});
 }
 function renderDrill(){
  const rows=drillFiltered(),metric=drillSelect.value;
  const revenue=sum(rows,'__faturamento'),margin=sum(rows,'__margemValor');
- const vals=[money.format(revenue),integer.format(new Set(rows.map(r=>r.__cliente).filter(Boolean)).size),integer.format(uniqueOrders(rows)),money.format(sum(rows,'__frete')),money.format(margin),money.format(sum(rows,'__comissaoValor'))];
+ const vals=[money.format(revenue),integer.format(new Set(rows.map(r=>r.__cliente).filter(Boolean)).size),integer.format(uniqueOrders(rows)),`${money.format(sum(rows,'__frete'))} · ${pct(sum(rows,'__frete'),revenue)}`,`${money.format(margin)} · ${pct(margin,revenue)}`,`${money.format(sum(rows,'__comissaoValor'))} · ${pct(sum(rows,'__comissaoValor'),revenue)}`];
  document.querySelectorAll('[data-drill-kpi]').forEach((el,i)=>el.textContent=vals[i]);
  drillRank(document.getElementById('drillClients'),rows,'__cliente',metric);
  drillRank(document.getElementById('drillProducts'),rows,'__produto',metric);
@@ -455,7 +477,7 @@ function renderDrill(){
  document.getElementById('drillPrev').disabled=drillPage===0;
  document.getElementById('drillNext').disabled=drillPage>=pages-1;
 }
-document.getElementById('drillBack').addEventListener('click',()=>{drill.classList.add('hidden');dashboard.classList.remove('hidden');tabs.classList.remove('hidden');});
+document.getElementById('drillBack').addEventListener('click',()=>{drill.classList.add('hidden');appShell.classList.remove('hidden');window.scrollTo({top:0,behavior:'instant'});});
 drillSearch.addEventListener('input',()=>{drillPage=0;renderDrill();});
 drillSelect.addEventListener('change',renderDrill);
 document.getElementById('drillPrev').addEventListener('click',()=>{drillPage--;renderDrill();});
@@ -467,3 +489,96 @@ document.getElementById('drillExport').addEventListener('click',()=>{
  const url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));
  const link=document.createElement('a');link.href=url;link.download='condvolt-detalhamento.csv';link.click();URL.revokeObjectURL(url);
 });
+
+
+// Análises percentuais: participação para valores e variação para indicadores agregados.
+function pct(a,b){return b ? `${percent.format(100*a/b)}%` : '—';}
+function pctChange(a,b){return b ? `${a-b>=0?'+':''}${percent.format(100*(a-b)/Math.abs(b))}%` : '—';}
+function addMetricComparisons(rows,scrapRows){
+ const base = filterYear.value ? String(Number(filterYear.value)-1) : '';
+ const month = filterMonth.value;
+ const prior = base ? currentRows.filter(r=>!r.__sucata&&r.__data&&r.__data.slice(0,4)===base&&(!month||r.__data.slice(5,7)===month)) : [];
+ const total=sum(rows,'__faturamento');
+ const comparisons={gTotal:['__faturamento',rows,prior],gTicket:['ticket',rows,prior],gPedidos:['orders',rows,prior],fTotal:['__frete',rows,prior],fMedio:['freteTicket',rows,prior],mValor:['__margemValor',rows,prior],mCusto:['__custo',rows,prior],coTotal:['__comissaoValor',rows,prior],coMedio:['commissionTicket',rows,prior],sTotal:['__faturamento',scrapRows,base?currentRows.filter(r=>r.__sucata&&r.__data&&r.__data.startsWith(base)&&(!month||r.__data.slice(5,7)===month)):[]]};
+ function val(key,list){if(key==='orders')return uniqueOrders(list);if(key==='ticket')return safeDiv(sum(list,'__faturamento'),uniqueOrders(list));if(key==='freteTicket')return safeDiv(sum(list,'__frete'),uniqueOrders(list));if(key==='commissionTicket')return safeDiv(sum(list,'__comissaoValor'),uniqueOrders(list));return sum(list,key);}
+ Object.entries(comparisons).forEach(([id,[key,list,previous]])=>{
+  const el=document.getElementById(id);if(!el)return;
+  let hint=el.parentElement.querySelector('.metric-variation');if(!hint){hint=document.createElement('small');hint.className='metric-variation';el.after(hint);}
+  hint.textContent=base?(previous.length?`${pctChange(val(key,list),val(key,previous))} vs. ${base}`:`Sem base comparável em ${base}`):`${pct(val(key,list),key==='__faturamento'?sum(filteredRows(true,false),'__faturamento'):total)} do faturamento (quando aplicável)`;
+ });
+}
+function populateSellers(){
+ const select=document.getElementById('sellerFilter');const previous=select.value;
+ const names=[...new Set(currentRows.map(r=>textValue(r.__vendedor)).filter(n=>n!=='Não informado'))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+ select.replaceChildren(new Option('Todos os vendedores',''),...names.map(n=>new Option(n,n)));
+ if(names.includes(previous))select.value=previous;
+}
+document.getElementById('sellerFilter').addEventListener('change',()=>renderSellers(filteredRows()));
+function renderSellers(rows){
+ const selected=document.getElementById('sellerFilter').value;
+ const all=rows.filter(r=>textValue(r.__vendedor)!=='Não informado');
+ const selectedRows=selected?all.filter(r=>r.__vendedor===selected):all;
+ const rev=sum(selectedRows,'__faturamento'),total=sum(all,'__faturamento'),margin=sum(selectedRows,'__margemValor'),commission=sum(selectedRows,'__comissaoValor');
+ setText('vRevenue',money.format(rev));setText('vShare',`${pct(rev,total)} do faturamento dos vendedores`);
+ setText('vMargin',money.format(margin));setText('vMarginPct',`${pct(margin,rev)} de margem`);
+ setText('vCommission',money.format(commission));setText('vCommissionPct',`${pct(commission,rev)} do faturamento`);
+ setText('vOrders',integer.format(uniqueOrders(selectedRows)));setText('vOrdersPct',`${pct(uniqueOrders(selectedRows),uniqueOrders(all))} dos pedidos distintos da base`);
+ const groups=groupSum(all,r=>r.__vendedor,'__faturamento').sort((a,b)=>b.value-a.value);
+ renderRanking('sellerRevenue',groups,money.format.bind(money),30);
+ renderRanking('sellerMargin',groupRatio(all,r=>r.__vendedor,'__margemValor','__faturamento'),v=>`${percent.format(v*100)}%`,30);
+ renderRanking('sellerCommission',groupSum(all,r=>r.__vendedor,'__comissaoValor'),money.format.bind(money),30);
+ renderRanking('sellerClients',groupSum(selectedRows,r=>r.__cliente,'__faturamento'),money.format.bind(money),15);
+ const tbody=document.getElementById('sellerTable');tbody.replaceChildren();
+ groups.filter(g=>!selected||g.label===selected).forEach(g=>{
+  const sub=all.filter(r=>r.__vendedor===g.label),m=sum(sub,'__margemValor'),c=sum(sub,'__comissaoValor');
+  const values=[g.label,money.format(g.value),pct(g.value,total),money.format(m),pct(m,g.value),money.format(c),pct(c,g.value),integer.format(uniqueOrders(sub))];
+  const tr=document.createElement('tr');tr.className='drill-clickable';tr.tabIndex=0;
+  values.forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td);});
+  tr.addEventListener('click',()=>openDrill('sellerRevenue',g.label));tr.addEventListener('keydown',e=>{if(e.key==='Enter')openDrill('sellerRevenue',g.label)});tbody.append(tr);
+ });
+}
+function populateCompareYears(years){
+ const base=document.getElementById('compareBase'),target=document.getElementById('compareTarget');
+ const oldBase=base.value,oldTarget=target.value;
+ for(const select of [base,target])select.replaceChildren(...years.map(y=>new Option(y,y)));
+ if(years.length){base.value=years.includes(oldBase)?oldBase:years[Math.max(0,years.length-2)];target.value=years.includes(oldTarget)?oldTarget:years[years.length-1];}
+}
+['compareBase','compareTarget','compareSameMonths'].forEach(id=>document.getElementById(id).addEventListener('change',renderComparison));
+function renderComparison(){
+ const yearA=document.getElementById('compareBase').value,yearB=document.getElementById('compareTarget').value;
+ const note=document.getElementById('compareNotice'),chart=document.getElementById('compareChart'),table=document.getElementById('compareTable');
+ chart.replaceChildren();table.replaceChildren();if(!yearA||!yearB){note.textContent='Importe dados com datas válidas para comparar anos.';return;}
+ const main=currentRows.filter(r=>!r.__sucata&&r.__data&&(!filterMonth.value||r.__data.slice(5,7)===filterMonth.value));
+ const a=main.filter(r=>r.__data.startsWith(yearA)),b=main.filter(r=>r.__data.startsWith(yearB));
+ const monthsA=new Set(a.map(r=>r.__data.slice(5,7))),monthsB=new Set(b.map(r=>r.__data.slice(5,7)));
+ const common=document.getElementById('compareSameMonths').checked;
+ const months=Array.from({length:12},(_,i)=>String(i+1).padStart(2,'0')).filter(m=>(!filterMonth.value||m===filterMonth.value)&&(!common||(monthsA.has(m)&&monthsB.has(m))));
+ const useA=a.filter(r=>months.includes(r.__data.slice(5,7))),useB=b.filter(r=>months.includes(r.__data.slice(5,7)));
+ const revenueA=sum(useA,'__faturamento'),revenueB=sum(useB,'__faturamento');
+ const marginA=safeDiv(sum(useA,'__margemValor'),revenueA)*100,marginB=safeDiv(sum(useB,'__margemValor'),revenueB)*100;
+ setText('cmpBase',money.format(revenueA));setText('cmpTarget',money.format(revenueB));setText('cmpGrowth',pctChange(revenueB,revenueA));setText('cmpMargin',`${marginB-marginA>=0?'+':''}${percent.format(marginB-marginA)} p.p.`);
+ note.textContent=yearA===yearB?'Você selecionou o mesmo ano nos dois campos.':common?`Comparação de ${months.length} mês(es) presente(s) em ambos os anos. Meses ausentes foram excluídos.`:'Comparação dos meses selecionados; meses sem dados são exibidos como ausência de informação, não como faturamento zero.';
+ const pairs=months.map(m=>({m,ra:sum(a.filter(r=>r.__data.slice(5,7)===m),'__faturamento'),rb:sum(b.filter(r=>r.__data.slice(5,7)===m),'__faturamento'),ma:monthsA.has(m),mb:monthsB.has(m),marginA:safeDiv(sum(a.filter(r=>r.__data.slice(5,7)===m),'__margemValor'),sum(a.filter(r=>r.__data.slice(5,7)===m),'__faturamento'))*100,marginB:safeDiv(sum(b.filter(r=>r.__data.slice(5,7)===m),'__margemValor'),sum(b.filter(r=>r.__data.slice(5,7)===m),'__faturamento'))*100}));
+ const max=Math.max(1,...pairs.flatMap(p=>[p.ra,p.rb]));
+ pairs.forEach(p=>{
+  const block=document.createElement('div');block.className='compare-month';
+  const bars=document.createElement('div');bars.className='compare-bars';
+  for(const [v,exists,cls,year] of [[p.ra,p.ma,'base',yearA],[p.rb,p.mb,'target',yearB]]){
+   const bar=document.createElement('div');bar.className=`compare-bar ${cls}`;bar.style.height=`${exists?Math.max(4,v/max*175):0}px`;bar.title=`${year} · ${exists?money.format(v):'Sem dados'}`;bars.append(bar);
+  }
+  const label=document.createElement('span');label.textContent=monthName(p.m).slice(0,3);block.append(bars,label);chart.append(block);
+  const values=[monthName(p.m),p.ma?money.format(p.ra):'Sem dados',p.mb?money.format(p.rb):'Sem dados',p.ma&&p.mb?money.format(p.rb-p.ra):'—',p.ma&&p.mb?pctChange(p.rb,p.ra):'—',p.ma?`${percent.format(p.marginA)}%`:'—',p.mb?`${percent.format(p.marginB)}%`:'—'];
+  const tr=document.createElement('tr');values.forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td);});table.append(tr);
+ });
+}
+// Permite clicar diretamente em uma linha da base importada.
+function openRecordDrill(row){
+ drillRows=[row];drillPage=0;drillSearch.value='';drillSelect.value='__faturamento';
+ setText('drillTitle','Detalhes do registro');setText('drillSubtitle',`Linha ${row.__linha} · ${row.__cliente} · ${row.__pedido}`);
+ setText('drillFilterNote','Registro selecionado na tabela de dados');
+ appShell.classList.add('hidden');drill.classList.remove('hidden');renderDrill();window.scrollTo({top:0,behavior:'instant'});
+}
+drillConfig.sellerRevenue=['Faturamento por vendedor','vendedor',false];
+drillConfig.sellerMargin=['Margem por vendedor','vendedor',false];
+drillConfig.sellerCommission=['Comissão por vendedor','vendedor',false];
+drillConfig.sellerClients=['Clientes por vendedor','cliente',false];

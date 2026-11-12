@@ -105,3 +105,36 @@ tbody tr:hover { background: #f9fbfb; }
 .drill-controls{background:#fff;padding:16px;border-radius:12px;border:1px solid #dce8e7;margin-bottom:20px}.drill-controls label{display:flex;align-items:center;gap:9px;font-size:13px}.drill-controls select,.drill-controls input{border:1px solid #cddcdd;border-radius:8px;padding:11px;background:white}.drill-controls input{flex:1;min-width:230px}
 .drill-grids{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-bottom:20px}.drill-grids .card{min-width:0}.drill-grids h2,.drill-page>.card h2{margin:0 0 16px;font-size:18px}.drill-rank{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid #e9eeee;font-size:13px}.drill-rank span{overflow-wrap:anywhere}.drill-rank strong{white-space:nowrap}.drill-pagination{justify-content:flex-end;margin-top:16px}
 @media(max-width:760px){.drill-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.drill-grids{grid-template-columns:1fr}.drill-page{padding:14px}.drill-kpis strong{font-size:18px}}
+
+/* Identidade visual Condvolt */
+:root{--navy:#00523A;--navy-2:#00523A;--blue:#0B6B4B;--teal:#0B6B4B;--teal-soft:#E7EFEA;--gold:#D5A640;--gold-soft:#F3E4B8;--bg:#F0F4F1;--surface:#FFFFFF;--text:#163E30;--muted:#63796E;--border:#DCE5DF;--shadow:0 8px 24px rgba(0,82,58,.07)}
+.topbar{background:#F8FAF8;color:#00523A;border-bottom:2px solid #D5A640}.brand-copy small{color:#0B6B4B}.status-pill{background:#E7EFEA;border-color:#DCE5DF;color:#00523A}
+.tabs{background:#00523A;border-color:#00523A;gap:3px;position:sticky;top:0;z-index:20;border-radius:12px}.tab{color:#E7EFEA}.tab:hover{background:#0B6B4B;color:white}.tab.active{background:#0B6B4B;color:#FFFFFF;border-bottom:3px solid #D8AE4A}
+.tab::before{content:'◆';font-size:9px;margin-right:8px;color:#E2BD63}
+.metric-card.accent{background:linear-gradient(135deg,#fff,#F0F4F1)}.metric-card.accent-gold{background:linear-gradient(135deg,#fff,#F3E4B8)}
+.bar{background:linear-gradient(180deg,#0B6B4B,#00523A)}.bar.blue{background:linear-gradient(180deg,#D8AE4A,#D5A640)}.rank-fill{background:linear-gradient(90deg,#00523A,#0B6B4B)}
+.drill-page{color:#163E30;min-height:100vh;margin:0 auto;padding-top:20px}.drill-heading{margin:14px 0}.drill-button{color:#00523A;border-color:#DCE5DF}.drill-button:hover{background:#E7EFEA}.drill-kpis article{border-color:#DCE5DF}.drill-clickable:focus-visible{outline-color:#D5A640}
+.metric-variation{color:#0B6B4B!important;font-weight:700}.rank-value{min-width:135px}.rank-row{grid-template-columns:minmax(95px,1.1fr) 2fr minmax(135px,auto)}
+#sellerFilter,.compare-controls select{padding:11px;border:1px solid #DCE5DF;border-radius:9px;background:#fff;color:#00523A}.compare-controls{display:flex;align-items:center;flex-wrap:wrap;gap:16px;margin:12px 0 18px}.compare-controls label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}.compare-notice{color:#63796E;font-size:13px}.compare-chart{display:flex;gap:12px;align-items:flex-end;min-height:240px;overflow-x:auto;padding:15px 0}.compare-month{display:flex;flex-direction:column;align-items:center;min-width:58px;flex:1;gap:8px;font-size:12px;color:#63796E}.compare-bars{height:190px;display:flex;gap:5px;align-items:flex-end}.compare-bar{width:18px;border-radius:5px 5px 0 0;min-height:0}.compare-bar.base{background:#00523A}.compare-bar.target{background:#D5A640}
+@media(max-width:720px){.rank-row{grid-template-columns:100px 1fr 135px}.compare-controls{align-items:stretch;flex-direction:column}.drill-page{padding-top:10px}}
+
+/* Ajuste solicitado: cabeçalho verde e botão verde com borda dourada. */
+.topbar {
+  background: #00523A;
+  color: #FFFFFF;
+  border-bottom: 2px solid #D5A640;
+}
+.brand-copy strong { color: #FFFFFF; }
+.brand-copy small { color: #E7EFEA; opacity: 1; }
+.topbar .status-pill {
+  background: #0B6B4B;
+  border: 1px solid #D5A640;
+  color: #FFFFFF;
+}
+#submitBtn {
+  background: #00523A;
+  color: #FFFFFF;
+  border: 2px solid #D5A640;
+  box-shadow: 0 8px 20px rgba(0,82,58,.16);
+}
+#submitBtn:hover { background: #0B6B4B; }
