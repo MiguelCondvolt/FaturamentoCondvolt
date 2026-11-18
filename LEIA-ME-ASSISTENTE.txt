@@ -1,0 +1,32 @@
+ASSISTENTE CONDVOLT — OLLAMA NO WINDOWS
+
+1. Instale o Ollama pelo endereço https://ollama.com/download/windows.
+   Abra o aplicativo. Se o terminal não reconhecer ollama, abra um terminal novo.
+2. No PowerShell, baixe o modelo padrão:
+   ollama pull qwen2.5:3b
+3. No VS Code, abra a pasta condvolt-drilldown que está dentro do ZIP.
+   O terminal deve mostrar server.js e package.json quando você digitar dir.
+4. Com o Ollama aberto, rode no terminal do VS Code:
+   npm ci
+   $env:PORT = '3001'
+   $env:UPLOAD_PASSWORD = Read-Host 'Escolha a senha de importação do Excel'
+   npm start
+5. Abra http://localhost:3001 e clique em Assistente Condvolt.
+   Teste primeiro: Onde vejo a comissão por mês?
+6. Importe um Excel, clique em Atualizar dashboard e teste:
+   Qual foi o faturamento de outubro de 2026?
+   Quais foram os cinco maiores clientes por faturamento de 2026?
+   Compare o faturamento de 2025 e 2026 nos meses em comum.
+
+O chat local dispensa chave da OpenAI e senha do assistente. A planilha é
+processada pelo dashboard, e só a pergunta digitada e a descrição das funções
+são enviadas ao Ollama no mesmo PC. A primeira resposta pode demorar enquanto
+o modelo carrega. Os botões de consulta rápida funcionam com o Ollama fechado.
+
+Para usar outro modelo local compatível com JSON Schema, baixe o modelo no
+Ollama e defina OLLAMA_MODEL antes de npm start. As consultas de margem e
+vendedores continuam dependendo da autorização nas abas correspondentes.
+As variáveis de importação e abas estão descritas em LEIA-ME-ATUALIZACAO.txt.
+
+Esta versão foi preparada para localhost. Publicar no Render não conecta o
+site ao Ollama do seu computador.
