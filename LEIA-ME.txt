@@ -1,0 +1,12 @@
+CONDVOLT — Dashboard atualizado
+
+1. Instale Node.js 18 ou superior.
+2. No PowerShell dentro da pasta do projeto:
+   $env:UPLOAD_PASSWORD = "3468"
+   npm ci
+   npm start
+3. Abra http://localhost:3000
+4. No Render, configure a variável de ambiente UPLOAD_PASSWORD com uma senha FORTE, diferente da senha de teste. Nunca coloque a senha em arquivos públicos.
+5. Compare anos somente quando a planilha importada tiver dados dos anos desejados. Esta versão não guarda importações anteriores no servidor: ao importar outro Excel, a base anterior é substituída no navegador. Para comparar anos em planilhas separadas, consolide-as antes, preservando a coluna de data.
+6. A senha protege somente a importação. A visualização dos dados não exige login; NÃO publique dados corporativos sensíveis sem autenticação e autorização da empresa.
+7. Faça backup antes de substituir o repositório publicado.
