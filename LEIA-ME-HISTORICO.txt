@@ -1,0 +1,52 @@
+CONDVOLT — HISTÓRICO DE FECHAMENTOS
+
+Esta versão foi criada a partir do ZIP Condvolt_Dashboard_Ollama(1).
+Inclui o botão Trocar planilha e o histórico persistente opcional.
+
+ATIVAÇÃO NO RENDER
+1. Use um PostgreSQL persistente disponibilizado pela empresa. Se o banco
+   também estiver no Render e na mesma região do serviço, use a URL interna.
+   O PostgreSQL gratuito do Render expira após 30 dias. Para histórico de vários
+   anos, escolha armazenamento com política de backup e restauração.
+2. Atualize o repositório com os arquivos deste pacote. Preserve os arquivos
+   server.js, history.js, assistant.js, package.json e package-lock.json na raiz,
+   e a pasta public. Em Environment, configure DATABASE_URL com a conexão do
+   PostgreSQL. A conta do banco precisa poder criar e usar a tabela
+   condvolt_fechamentos. Use npm ci no build e npm start na inicialização.
+3. No mesmo serviço, configure DASHBOARD_PASSWORD, uma senha forte para a
+   entrada no histórico. Preserve UPLOAD_PASSWORD para importação e, se
+   configuradas, MARGIN_PASSWORD e SELLERS_PASSWORD para os avisos das abas.
+   Use Save and deploy após publicar a versão. Acesse o endereço HTTPS do site.
+4. Quando o navegador pedir credenciais, use o usuário condvolt e a senha
+   definida em DASHBOARD_PASSWORD. Sem DATABASE_URL, o site usa o modo anterior,
+   com o Excel disponível apenas na sessão atual. Com DATABASE_URL, a senha de
+   entrada protege todo o site e o histórico fica compartilhado por quem a tem.
+
+IMPORTAÇÃO E CONSULTA
+- Use uma coluna de data válida em todas as linhas da primeira aba do Excel.
+  São aceitos arquivos que contenham um ou vários meses.
+- Cada mês importado precisa trazer o fechamento completo do período. Se o
+  período já existir, a confirmação substitui todas as suas linhas. Cancelar
+  preserva o histórico e não salva nenhum dos outros meses daquele arquivo.
+- A página inicial abre o mês mais recente. Os seletores Ano e Mês mostram os
+  períodos já guardados. A aba Comparativo Anual usa os totais mensais salvos.
+- A tabela Dados mostra 100 linhas por página. A busca pesquisa todo o mês
+  selecionado. O detalhamento baixa as linhas de outro mês sob demanda.
+- Os fechamentos anteriores à ativação precisam ser importados uma vez.
+  O banco registra os dados e metadados das planilhas, não o arquivo Excel
+  original nem as versões anteriores de um mês substituído.
+
+ACESSO AOS DADOS
+O acesso via DASHBOARD_PASSWORD é compartilhado. Conceda essa senha apenas a
+pessoas autorizadas a ver a base completa, inclusive margens e vendedores.
+As senhas de aba controlam a navegação na interface, enquanto o navegador
+recebe a base mensal completa. Para públicos com permissões diferentes,
+é necessário implementar contas e filtragem por perfil no servidor.
+
+ASSISTENTE E DESEMPENHO
+O Ollama continua funcionando em localhost. No modo histórico, o assistente
+consulta o mês aberto; para cruzar anos use Comparativo Anual. No Render,
+o Ollama do computador do usuário não fica acessível ao serviço hospedado.
+A tela baixa os indicadores mensais do histórico e as linhas de um único
+mês por vez. A transferência usa compressão. A primeira abertura ainda
+pode demorar se o serviço gratuito do Render estiver hibernando.

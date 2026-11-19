@@ -1,0 +1,65 @@
+CONDVOLT — CORREÇÃO DA IMPORTAÇÃO DE PLANILHAS MAIORES
+
+PUBLICAÇÃO NO RENDER
+1. Extraia este ZIP. Entre na pasta condvolt-drilldown.
+2. Atualize o GitHub com o conteúdo dessa pasta, incluindo os novos arquivos:
+   import-jobs.js, import-worker.js e excel-data.js.
+   Substitua também server.js, history.js, public/app.js, package.json e
+   package-lock.json. O pacote contém o projeto completo.
+3. No Render, preserve as variáveis já configuradas e o banco existente.
+   Build Command: npm ci
+   Start Command: npm start
+4. Aguarde o deploy terminar e recarregue o site com Ctrl+F5.
+5. Importe o Excel atualizado. O botão mostra o progresso da leitura e depois
+   a gravação. Confirme a substituição dos meses já salvos quando solicitado.
+
+COMO A IMPORTAÇÃO FOI ALTERADA
+O upload é gravado em um arquivo temporário. A leitura de .xlsx acontece
+progressivamente em um processo separado, com limite de memória de heap.
+O servidor continua atendendo a página durante a leitura. A gravação usa
+lotes de até 250 registros dentro de uma transação. Se a gravação falhar, a
+transação é desfeita e preserva os fechamentos anteriores.
+Uma segunda importação simultânea recebe um aviso para aguardar.
+Na substituição, o mesmo upload é reaproveitado após a confirmação.
+A leitura e a gravação são acompanhadas com requisições curtas de progresso.
+
+COMPATIBILIDADE E HISTÓRICO
+O banco existente é preservado. A tabela de lotes é criada automaticamente
+pelo código. Os meses já salvos no formato anterior continuam disponíveis.
+As senhas e o endereço DATABASE_URL continuam sendo definidos no Render.
+Sem DATABASE_URL, o sistema funciona no modo de sessão: transmite os dados
+ao navegador, mas não cria histórico persistente. Se o serviço reiniciar
+durante uma importação, reabra o histórico para conferir os meses salvos
+antes de importar novamente.
+Arquivos .xls antigos continuam aceitos em um leitor separado com memória
+limitada. Para arquivos grandes, salve como .xlsx antes de importar.
+O limite de arquivo continua sendo 40 MB. A planilha original continua com
+você. Os arquivos temporários são descartados depois do uso ou expiração.
+
+CAMPOS DA PLANILHA RECEBIDA
+A primeira aba do Fechamento(2).xlsx é BASE DE DADOS. Ela contém 37.464 registros
+e 22 meses, de janeiro de 2025 a outubro de 2026. Foram adicionados os nomes
+Data do lanc., Nome PN e Serial ao reconhecimento de data, cliente e nota.
+Descrição do item tem prioridade na identificação do produto.
+Neste arquivo, o código reconhece Receita Líquida como base de faturamento,
+Custo MP como campo de custo e Margem R$ como margem informada. Isso deve ser
+conferido com as definições usadas pela Controladoria. A margem informada
+não é recalculada pela rotina de importação quando existe na planilha.
+
+VALIDAÇÃO REALIZADA
+- Upload e leitura completa do arquivo recebido, de aproximadamente 15 MB.
+- 37.464 registros transmitidos, em 22 meses. Conferência independente das
+  somas de receita líquida, margem, comissão e frete contra o XML do Excel.
+- Pico amostrado de 293 MiB para servidor e leitor juntos no teste local,
+  sem PostgreSQL embutido no processo do servidor. Tempo local observado
+  de aproximadamente 13 segundos no fluxo de sessão.
+- Gravação de todos os registros em um motor PostgreSQL de teste (PGlite),
+  com reconciliação dos totais e falha simulada no meio da substituição.
+  A falha preservou as versões e os registros anteriores.
+- Fluxo da interface, confirmação de substituição, paginação, leitura de
+  histórico antigo, comparação anual e detalhamento mensal.
+O tempo e o consumo no Render dependem do ambiente. O deploy corrigido
+ainda precisa ser testado no serviço real com a planilha recebida.
+
+O Ollama continua preparado para uso em localhost. Publicar no Render
+não disponibiliza o Ollama instalado no computador do usuário.
