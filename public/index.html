@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="icon" type="image/jpeg" href="FavLogoCondvolt-2.jpg" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=20261123" />
 </head>
 <body>
   <div class="app-shell">
@@ -179,13 +179,14 @@
     <form id="assistantForm" class="assistant-form">
       <label for="assistantQuestion">Sua pergunta</label>
       <div>
-        <input id="assistantQuestion" name="question" maxlength="600" placeholder="Onde vejo a comissão por mês?" autocomplete="off" required>
+        <input id="assistantQuestion" name="question" maxlength="1000" placeholder="Onde vejo a comissão por mês?" autocomplete="off" required>
         <button type="submit">Enviar</button>
       </div>
-      <small>A IA roda no seu PC com o Ollama. Os cálculos usam a planilha aberta nesta página.</small>
+      <small id="assistantConnection" role="status">Verificando a conexão com a IA…</small>
+      <small>A IA recebe sua pergunta, os nomes das colunas e o contexto da conversa. Os valores são calculados pelo dashboard.</small>
     </form>
   </dialog>
-  <script src="app.js"></script>
-  <script src="assistant.js"></script>
+  <script src="app.js?v=20261123"></script>
+  <script src="assistant.js?v=20261123-online"></script>
 </body>
 </html>

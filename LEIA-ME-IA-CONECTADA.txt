@@ -1,0 +1,85 @@
+ASSISTENTE CONDVOLT — CONEXÃO COM OLLAMA
+
+Esta versão mantém os ajustes de Canal e importação de baixa memória.
+O site envia a pergunta ao conector no computador central; o Ollama interpreta
+um plano de consulta. O navegador calcula os valores da planilha carregada.
+Não é uma lista de perguntas fixas. Pedidos fora das operações disponíveis
+podem precisar de esclarecimento. Confira o recorte mostrado na resposta.
+
+PARA APRESENTAR HOJE
+
+1. Extraia o ZIP. Dentro de condvolt-drilldown estão server.js, conectar-ia.js,
+   package.json e a pasta public. Esta é a pasta do projeto.
+
+2. No GitHub do FaturamentoCondvolt, envie o CONTEÚDO dessa pasta.
+   Preserve public como pasta. Não envie node_modules nem o ZIP.
+   Confirme a atualização dos arquivos existentes. Não apague arquivos antes.
+   O arquivo conectar-ia.js deve aparecer na raiz do repositório.
+
+3. Render > Faturamento-Condvolt > Environment > Edit:
+   adicione AI_WORKER_TOKEN com uma senha de conexão longa escolhida por você.
+   Ela deve ser diferente da senha 3468. Guarde-a; será usada no computador.
+   Mantenha UPLOAD_PASSWORD, MARGIN_PASSWORD e SELLERS_PASSWORD existentes.
+   O assistente usa UPLOAD_PASSWORD; opcionalmente ASSISTANT_PASSWORD define
+   uma senha exclusiva. Nenhuma senha deve ser colocada nos arquivos do GitHub.
+   Salve e faça deploy. Aguarde o estado Live.
+   Build: npm ci
+   Start: npm start
+   Root Directory: vazio, se package.json estiver na raiz do repositório.
+
+4. No computador central, deixe o Ollama aberto. No terminal PowerShell do
+   VS Code, dentro da pasta que contém conectar-ia.js, execute:
+
+   $env:DASHBOARD_URL = 'https://faturamento-condvolt.onrender.com'
+   $env:AI_WORKER_TOKEN = Read-Host 'Senha de conexão definida no Render'
+   $env:OLLAMA_MODEL = 'qwen2.5:3b'
+   node .\conectar-ia.js
+
+   Digite a mesma senha de conexão do passo 3.
+   Deve aparecer: IA conectada. Mantenha este terminal e o Ollama abertos.
+   O conector só precisa de Node.js 18+ e Ollama; não exige npm install.
+   Se faltar o modelo, execute em outro terminal:
+   ollama pull qwen2.5:3b
+
+5. Abra o site ONLINE, atualize com Ctrl+F5 e carregue a planilha, se necessário.
+   Abra Assistente Condvolt. Deve mostrar IA conectada ao computador da Condvolt.
+   Envie uma pergunta e informe a senha de importação quando solicitada.
+   Teste antes de apresentar: Qual o faturamento de 2026 sem a Cordeiro?
+   Confira o cliente excluído e as datas mostradas na resposta.
+   Na planilha Fechamento(5).xlsx usada nos testes, sem sucata:
+   R$ 109.069.012,90, com registros de janeiro a outubro de 2026.
+   Se pedir margem ou vendedor, abra e autorize a respectiva aba primeiro.
+
+6. Abra o mesmo endereço em outra máquina e teste uma pergunta.
+   Essa outra máquina NÃO precisa de Node.js nem Ollama.
+
+DISPONIBILIDADE
+O computador central, Ollama, conector e internet precisam permanecer ativos.
+Se o seu computador desligar, o assistente fica offline. Para independência do
+seu PC, execute estes mesmos comandos em um servidor/computador da Condvolt
+que permaneça ligado. Esta versão não instala execução automática ao ligar.
+O serviço Render também precisa estar disponível; o plano gratuito pode
+hibernar. Uma reinicialização do site pode interromper perguntas em andamento.
+Não há cota por pergunta cobrada pelo Ollama local; há limite da capacidade
+física do computador. A fila aceita até três perguntas simultâneas, processadas
+uma a uma pelo conector. A primeira resposta pode demorar para carregar o modelo.
+
+DADOS E LIMITES
+Perguntas, nomes de colunas, filtros de período e contexto da conversa passam
+pelo seu site no Render e chegam ao Ollama do computador central por HTTPS.
+Valores da planilha são calculados pelo navegador. Não abra a porta 11434 na
+internet. O conector faz conexões de saída ao site.
+Sem DATABASE_URL, a planilha fica na sessão do navegador e precisa ser carregada
+em outra máquina. Com histórico PostgreSQL, o assistente consulta os meses
+armazenados necessários à pergunta e informa os períodos.
+As senhas de abas são uma barreira de interface; os dados carregados já estão
+no navegador. Elas não substituem controle de acesso por usuário ao site.
+
+VALIDAÇÃO DESTA ENTREGA
+Testes locais: cálculo na planilha real de 37.464 linhas, exclusão de cliente,
+nomes ambíguos, canal, pedidos, margem negativa, comparação de meses em comum,
+datas inválidas e acesso às abas. Conector e fila testados com Ollama simulado,
+incluindo senha incorreta, conexão offline e token de resposta.
+Não foi possível executar o modelo Ollama real nesta máquina de preparação.
+A qualidade/velocidade da interpretação deve ser validada no computador central.
+Esta entrega não publica automaticamente no seu GitHub ou Render.

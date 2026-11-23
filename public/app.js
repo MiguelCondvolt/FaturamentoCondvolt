@@ -179,6 +179,7 @@ tabs.addEventListener('click', async (event) => {
   document.getElementById(`panel-${button.dataset.tab}`).classList.add('active');
   compareRequest++;
   if (button.dataset.tab === 'dados') renderDataTable();
+  dashboard.scrollIntoView({ block: 'start', behavior: 'smooth' });
 });
 
 async function readDashboardResponse(response) {
@@ -223,7 +224,7 @@ function displayDataset(data) {
   dashboard.classList.remove('hidden');
   document.getElementById('fileStatus').textContent = `${data.arquivo} carregado`;
   const period = data.periodo ? `${labelPeriod(data.periodo)} · ` : '';
-  document.getElementById('meta').textContent = `${period}${data.arquivo} · aba ${data.aba} · ${integer.format(data.totalLinhas)} linhas · Faturamento: ${data.colunas.faturamento || 'não identificado'}`;
+  document.getElementById('meta').textContent = `${period}${data.arquivo} · aba ${data.aba} · ${integer.format(data.totalLinhas)} linhas · Faturamento: ${data.colunas.faturamento || 'não identificado'} · Canal: ${data.colunas.canal || 'coluna ausente'}`;
   dataPage = 0;
   renderAll();
 }
@@ -321,6 +322,25 @@ function populateMonthFilter() {
   filterMonth.value = months.includes(previousMonth) ? previousMonth : historyEnabled ? (months.at(-1) || '') : '';
 }
 
+function showChannelAvailability(rows) {
+  const identified = rows.filter(row => textValue(row.__canal) !== 'Não informado');
+  const available = Boolean(dataset.colunas.canal) && identified.length > 0;
+  if (available) return;
+  const description = dataset.colunas.canal
+    ? 'A coluna Canal está vazia no período selecionado.'
+    : `A aba ${dataset.aba} não possui uma coluna Canal reconhecida. Use Trocar planilha para selecionar o arquivo atualizado.`;
+  for (const id of ['gerencialCanal', 'margemCanal', 'canalReceita', 'canalPedidos', 'canalTicket', 'canalMargem', 'comissaoCanal']) {
+    const element = document.getElementById(id);
+    const notice = document.createElement('p');
+    notice.className = 'ranking-empty';
+    notice.textContent = description;
+    element.replaceChildren(notice);
+  }
+  setText('cQtd', '0');
+  setText('cLider', '—');
+  setText('cShare', '—');
+}
+
 function filteredRows(includeScrap = false, onlyScrap = false) {
   const year = filterYear.value;
   const month = filterMonth.value;
@@ -347,6 +367,7 @@ function renderAll() {
   renderComparison();
   if (document.querySelector('#panel-dados.active')) renderDataTable();
   addMetricComparisons(mainRows, scrapRows);
+  showChannelAvailability(mainRows);
 }
 
 function uniqueOrders(rows) {
@@ -511,7 +532,10 @@ function renderChart(id, items, formatter, tone='teal') {
     return;
   }
   el.className = 'chart';
-  const max = Math.max(...items.map(x => Math.abs(x.value)), 1);
+  const positive = Math.max(0, ...items.map(item => item.value));
+  const negative = Math.abs(Math.min(0, ...items.map(item => item.value)));
+  const scale = positive + negative || 1;
+  const positiveHeight = positive / scale * 160;
   items.forEach(item => {
     const wrap = document.createElement('div');
     wrap.className = 'bar-item';
@@ -520,7 +544,17 @@ function renderChart(id, items, formatter, tone='teal') {
     value.textContent = formatter(item.value);
     const bar = document.createElement('div');
     bar.className = `bar ${tone === 'gold' ? 'gold' : tone === 'blue' ? 'blue' : ''}`;
-    bar.style.height = `${Math.max(4, Math.abs(item.value)/max*160)}px`;
+    const plot = document.createElement('div');
+    plot.className = 'bar-plot';
+    plot.style.setProperty('--baseline', positiveHeight + 'px');
+    bar.style.height = `${Math.abs(item.value) / scale * 160}px`;
+    if (item.value < 0) {
+      bar.classList.add('negative');
+      bar.style.top = positiveHeight + 'px';
+    } else {
+      bar.style.bottom = (160 - positiveHeight) + 'px';
+    }
+    plot.append(bar);
     bar.title = `${formatMonth(item.label)} · ${formatter(item.value)}`;
     const label = document.createElement('span');
     label.className = 'bar-label';
@@ -530,7 +564,7 @@ function renderChart(id, items, formatter, tone='teal') {
     wrap.setAttribute('aria-label', `Detalhar ${formatMonth(item.label)}`);
     wrap.addEventListener('click', () => openDrill(id, item.label));
     wrap.addEventListener('keydown', e => { if(e.key==='Enter'||e.key===' '){e.preventDefault();openDrill(id,item.label);} });
-    wrap.append(value, bar, label);
+    wrap.append(value, plot, label);
     el.appendChild(wrap);
   });
 }
@@ -545,7 +579,10 @@ function renderRanking(id, items, formatter, limit=10, sort=true) {
     el.innerHTML = '<div class="ranking-empty">Dados insuficientes para esta análise. O painel será preenchido automaticamente quando a coluna correspondente existir no Excel.</div>';
     return;
   }
-  const max = Math.max(...list.map(x => Math.abs(x.value)), 1);
+  const minimum = Math.min(0, ...list.map(item => item.value));
+  const maximum = Math.max(0, ...list.map(item => item.value));
+  const range = maximum - minimum || 1;
+  const zero = -minimum / range * 100;
   const totalValues = items.reduce((acc,x)=>acc+(Number.isFinite(x.value)?x.value:0),0);
   list.forEach(item => {
     const row = document.createElement('div');
@@ -558,13 +595,29 @@ function renderRanking(id, items, formatter, limit=10, sort=true) {
     track.className = 'rank-track';
     const fill = document.createElement('div');
     fill.className = 'rank-fill';
-    fill.style.width = `${Math.max(2, Math.abs(item.value)/max*100)}%`;
+    fill.style.width = `${Math.abs(item.value) / range * 100}%`;
+    fill.style.marginLeft = `${item.value < 0 ? zero - Math.abs(item.value) / range * 100 : zero}%`;
+    if (item.value < 0) {
+      fill.classList.add('negative');
+      row.classList.add('negative');
+    }
+    if (minimum < 0) {
+      track.classList.add('signed-track');
+      track.style.setProperty('--zero', zero + '%');
+    }
     track.appendChild(fill);
     const value = document.createElement('div');
     value.className = 'rank-value';
-    const isRatio=/(Pct|Margin|Margem|fretePct|canalMargem|margemCanal)/i.test(id);
-    value.textContent = formatter(item.value) + (totalValues > 0 && !isRatio ? ` · ${pct(item.value,totalValues)} da soma exibida` : '');
-    value.title=isRatio?'Indicador percentual conforme a métrica do ranking.':'Participação do item na soma dos valores exibidos neste ranking.';
+    const shareLabels = {
+      topClientes: 'do faturamento', gerencialRegiao: 'do faturamento', gerencialCanal: 'do faturamento',
+      canalReceita: 'do faturamento', sellerRevenue: 'do faturamento', sellerClients: 'do faturamento selecionado',
+      sucataCliente: 'do faturamento de sucata', freteEstado: 'do frete', freteRegiao: 'do frete',
+      freteCliente: 'do frete', comissaoVendedor: 'da comissão', comissaoCliente: 'da comissão',
+      comissaoCanal: 'da comissão', sellerCommission: 'da comissão'
+    };
+    const share = shareLabels[id];
+    value.textContent = formatter(item.value) + (totalValues > 0 && share ? ` · ${pct(item.value,totalValues)} ${share}` : '');
+    value.title = share ? 'Participação no total do recorte, incluindo os grupos fora do ranking.' : formatter(item.value);
     row.classList.add('drill-clickable'); row.tabIndex=0; row.setAttribute('role','button');
     row.setAttribute('aria-label', `Detalhar ${item.label}`);
     row.addEventListener('click', () => openDrill(id,item.label));
@@ -753,7 +806,7 @@ function renderSellers(rows){
  setText('vOrders',integer.format(uniqueOrders(selectedRows)));setText('vOrdersPct',`${pct(uniqueOrders(selectedRows),uniqueOrders(all))} dos pedidos distintos da base`);
  const groups=groupSum(all,r=>r.__vendedor,'__faturamento').sort((a,b)=>b.value-a.value);
  renderRanking('sellerRevenue',groups,money.format.bind(money),30);
- renderRanking('sellerMargin',groupRatio(all,r=>r.__vendedor,'__margemValor','__faturamento'),v=>`${percent.format(v*100)}%`,30);
+ renderRanking('sellerMargin',groupRatio(all,r=>r.__vendedor,'__margemValor','__faturamento'),v=>`${percent.format(v)}%`,30);
  renderRanking('sellerCommission',groupSum(all,r=>r.__vendedor,'__comissaoValor'),money.format.bind(money),30);
  renderRanking('sellerClients',groupSum(selectedRows,r=>r.__cliente,'__faturamento'),money.format.bind(money),15);
  const tbody=document.getElementById('sellerTable');tbody.replaceChildren();

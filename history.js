@@ -261,6 +261,7 @@ function attachHistory(app) {
   app.use((req, res, next) => {
     res.set('Cache-Control', 'private, no-store');
     if (!password) return res.status(503).json({ error: 'Configure DASHBOARD_PASSWORD para ativar o histórico.' });
+    if (req.path.startsWith('/api/assistente/computador/') && require('./assistant').workerAuthorized(req)) return next();
     const match = /^Basic ([A-Za-z0-9+/=]+)$/i.exec(req.get('Authorization') || '');
     if (match) {
       const supplied = createHash('sha256').update(Buffer.from(match[1], 'base64')).digest();

@@ -1,0 +1,52 @@
+CONDVOLT — CANAIS E PERCENTUAIS
+
+Validação com Fechamento(3).xlsx:
+- Aba Export, 30.353 registros, janeiro de 2025 a julho de 2026.
+- A coluna Canal foi reconhecida, com ENERGIA, INDUSTRIA e OUTSOURSING.
+- As nove linhas identificadas como SUCATA continuam na aba Sucata.
+- Os testes usaram a planilha recebida, o leitor de importação e a interface.
+- O JavaScript público que estava no Render foi comparado com a versão
+  anterior. Ele era igual ao arquivo do pacote corrigido.
+- Nos prints anteriores, o site exibia a aba BASE DE DADOS com 37.464 linhas.
+  Esse é outro conjunto de dados. A origem agora informa a coluna Canal,
+  para facilitar a conferência do arquivo efetivamente aberto.
+- A validação do upload desse arquivo no Render não foi realizada porque
+  a revisão automática bloqueou o envio de dados empresariais ao serviço.
+
+AJUSTES
+1. A aba Canal continua usando a coluna Canal da planilha.
+2. Se a coluna não for reconhecida ou estiver vazia no período, o painel
+   explica a ausência e deixa os indicadores de liderança sem valor.
+   Não exibe o grupo Não informado como líder com participação de 100%.
+3. A origem abaixo do menu informa arquivo, aba, quantidade de registros,
+   coluna de faturamento e coluna Canal.
+4. Corrigida a margem percentual do ranking de vendedores, que recebia uma
+   segunda multiplicação por 100.
+5. Ticket médio e margens percentuais não recebem participação na soma
+   desses indicadores. Participações de faturamento, frete e comissão
+   identificam sua base e usam todos os grupos antes do corte do ranking.
+6. Valores negativos usam vermelho e uma referência de zero nas barras.
+7. A identificação de Receita Operacional agora reconhece também o cabeçalho
+   (=) Receita R$ ou RECEITA OPERACIONAL. Essa coluna tem prioridade quando
+   explicitamente presente. No arquivo testado, passa a ser a base de
+   faturamento. A coluna usada fica identificada na origem dos dados.
+8. A troca de aba leva ao início do painel escolhido.
+
+PUBLICAÇÃO
+O ZIP contém o projeto completo. Envie todo o conteúdo de condvolt-drilldown
+ao GitHub, incluindo a pasta public inteira, e preserve as variáveis do Render.
+Os arquivos alterados nesta correção são:
+- excel-data.js
+- public/app.js
+- public/index.html
+- public/style.css
+O build continua npm ci e a inicialização npm start.
+Aguarde o deploy terminar e recarregue o site com Ctrl+F5.
+
+Depois, use Trocar planilha e selecione Fechamento(3).xlsx. Após concluir,
+confira na origem: aba Export, 30.353 linhas e Canal: Canal.
+Se o histórico estiver ativado, a importação substitui apenas os meses
+existentes no arquivo, após confirmação. Neste arquivo os dados terminam
+em julho de 2026. Meses posteriores já salvos não são removidos, e o filtro
+precisa estar em um mês do arquivo novo para conferir os canais.
+Sem DATABASE_URL, a base permanece apenas na sessão do navegador.

@@ -235,3 +235,19 @@ tbody tr:hover { background: #f9fbfb; }
 }
 
 .data-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; }
+
+.ranking-empty { min-height: 85px; }
+.rank-track { position: relative; }
+.signed-track::after { content: ''; position: absolute; top: -3px; bottom: -3px; width: 1px; background: #6f8279; left: clamp(0px, var(--zero), calc(100% - 1px)); }
+.rank-fill.negative, .bar.negative { background: #b5413c; }
+.rank-row.negative .rank-value { color: #a42d2b; }
+.bar-plot { position: relative; height: 160px; width: 100%; flex-shrink: 0; }
+.bar-plot::after { content: ''; position: absolute; left: -5px; right: -5px; top: var(--baseline); height: 1px; background: #c4d3ca; }
+.bar-plot .bar { position: absolute; width: 100%; min-height: 0; margin: 0; }
+#dashboard { scroll-margin-top: 90px; }
+@media(max-width:720px) {
+  .rank-row { grid-template-columns: minmax(90px, 1fr) minmax(60px, 1fr); }
+  .rank-row .rank-value { grid-column: 1 / -1; min-width: 0; }
+}
+.ranking:has(.ranking-empty) { min-height: 96px; }
+.bar-plot { width: 32px; }

@@ -9,6 +9,8 @@ app.use(require('compression')());
 const history = require('./history').attachHistory(app);
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
+require('./assistant').attach(app);
+app.get('/api/assistente/config', require('./assistant').config);
 app.post('/api/assistente', require('./assistant'));
 
 // Proteção no servidor: nunca expor a senha no JavaScript enviado ao navegador.
