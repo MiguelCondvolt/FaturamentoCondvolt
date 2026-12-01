@@ -1,0 +1,53 @@
+CONDVOLT — FATURAMENTO, COMISSÃO E COMPARATIVO
+
+CAUSA CONFIRMADA
+O importador escolhia Receita Líquida quando a planilha também tinha Receita.
+Para o fechamento informado, faturamento é Receita, sem as linhas de sucata.
+Julho de 2026: R$ 15.058.863,66 (antes: R$ 12.040.720,93).
+Conferimos os 22 meses do arquivo Fechamento(5).xlsx por uma leitura independente
+em Python/openpyxl, importação real com ExcelJS e os valores exibidos no navegador
+simulado. CONFERENCIA-MENSAL.csv contém a reconciliação de cada mês.
+A prioridade agora é Receita Operacional, quando presente; depois Receita exata;
+na ausência delas, permanecem os outros cabeçalhos compatíveis.
+As margens em reais continuam vindo da coluna Margem R$. Os percentuais do painel
+usam o faturamento corrigido como denominador, não média dos percentuais das linhas.
+O site continua sem IA.
+
+PUBLICAÇÃO
+1. Extraia o ZIP. Envie o conteúdo de condvolt-drilldown ao GitHub, incluindo
+   public/ e os arquivos da raiz. Não envie o ZIP nem node_modules.
+   Arquivos de código alterados: excel-data.js, server.js, public/app.js,
+   public/index.html, public/style.css.
+2. No Render > Environment, adicione:
+   COMMISSION_PASSWORD = 3468
+   Preserve as demais variáveis de senha e banco.
+3. Salve e aguarde o deploy ficar Live. Atualize o navegador com Ctrl+F5.
+4. Importe novamente a planilha completa. O código novo NÃO modifica os dados
+   já salvos automaticamente. Se houver PostgreSQL, confirme a substituição
+   de TODOS os meses do arquivo quando solicitada. Não apague o banco.
+5. Confira no topo: Faturamento: Receita (neste arquivo).
+   Filtre 2026/julho: R$ 15.058.863,66, excluindo sucata.
+
+TESTE LOCAL NO POWERSHELL, NA PASTA QUE CONTÉM package.json
+npm ci
+$env:PORT = '3010'
+$env:UPLOAD_PASSWORD = '3468'
+$env:MARGIN_PASSWORD = '3468'
+$env:SELLERS_PASSWORD = '3468'
+$env:COMMISSION_PASSWORD = '3468'
+npm start
+Abra http://localhost:3010 e importe a planilha novamente.
+
+COMPARATIVO
+Os cabeçalhos mostram os anos selecionados. As legendas explicam faturamento,
+diferença em R$, variação %, margem %, pontos percentuais, meses em comum,
+cores, ausência de dados e a navegação para detalhamento. Foi acrescentada
+uma coluna de variação da margem em pontos percentuais.
+
+COMISSÃO
+A aba exige autorização validada no servidor, usando COMMISSION_PASSWORD.
+O comportamento segue as abas Margem e Vendedores: a senha controla a navegação
+na interface; os dados importados já enviados ao navegador permanecem disponíveis
+na sessão. Não representa isolamento de dados por usuário.
+
+Os testes foram locais; esta entrega não publica automaticamente no Render.

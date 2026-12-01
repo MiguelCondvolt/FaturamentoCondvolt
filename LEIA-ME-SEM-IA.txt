@@ -1,0 +1,27 @@
+DASHBOARD CONDVOLT SEM IA
+
+Removidos: botão, janela de conversa, código do assistente, rotas da IA,
+exceção de autenticação do conector e conexão com o Ollama.
+Preservados: importação de Excel, histórico, senhas das abas, cálculos,
+comparativo anual, canais, filtros, tabelas e detalhamentos.
+
+PUBLICAR
+1. Envie o conteúdo de condvolt-drilldown ao GitHub, preservando public/.
+   Não envie o ZIP nem node_modules. Os arquivos existentes serão atualizados.
+2. Arquivos alterados: server.js, history.js, public/index.html, public/style.css.
+3. Após esses arquivos serem publicados, os arquivos antigos assistant.js,
+   public/assistant.js e conectar-ia.js podem ser apagados do repositório.
+   Eles não são mais carregados pelo novo código.
+4. Aguarde o deploy do Render ficar Live e atualize o site com Ctrl+F5.
+5. No terminal que executa conectar-ia.js, pressione Ctrl+C. Feche o Ollama.
+6. Pode remover AI_WORKER_TOKEN e ASSISTANT_PASSWORD do Render, se existirem.
+   Preserve UPLOAD_PASSWORD, MARGIN_PASSWORD, SELLERS_PASSWORD, DATABASE_URL
+   e DASHBOARD_PASSWORD, quando configuradas.
+
+LOCAL
+Na pasta que contém package.json:
+npm ci
+npm start
+Use a porta exibida no terminal. Defina as variáveis de senha no ambiente.
+O dashboard não precisa do Ollama nem do computador central para funcionar.
+A disponibilidade online continua dependendo do Render.

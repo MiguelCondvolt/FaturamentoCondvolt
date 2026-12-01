@@ -40,7 +40,10 @@ function detectColumn(headers, candidates, partial = true) {
 function detectFaturamentoColumn(headers) {
   const operational = detectColumn(headers, ['receita operacional', 'receita r$ ou receita operacional']);
   if (operational) return operational;
-  // Regra de negócio: quando existir, Receita Operacional é a base de faturamento.
+  // Receita é o faturamento comercial bruto; não substituir por Receita Líquida.
+  const receita = detectColumn(headers, ['receita'], false);
+  if (receita) return receita;
+  // Quando presente, Receita Operacional mantém prioridade explícita.
   // A ordem abaixo evita que uma coluna genérica de Receita seja escolhida antes dela.
   return detectColumn(headers, [
     'receita operacional',

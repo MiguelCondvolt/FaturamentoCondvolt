@@ -9,9 +9,6 @@ app.use(require('compression')());
 const history = require('./history').attachHistory(app);
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
-require('./assistant').attach(app);
-app.get('/api/assistente/config', require('./assistant').config);
-app.post('/api/assistente', require('./assistant'));
 
 // Proteção no servidor: nunca expor a senha no JavaScript enviado ao navegador.
 // Configure UPLOAD_PASSWORD no ambiente local e no Render.
@@ -29,7 +26,7 @@ function requireUploadPassword(req, res, next) {
 // em todas as APIs, além de respostas que omitam campos sem permissão.
 app.post('/api/autorizar-aba', (req,res)=>{
   const aba=req.body?.aba;
-  const envName=aba==='margem'?'MARGIN_PASSWORD':aba==='vendedores'?'SELLERS_PASSWORD':null;
+  const envName=aba==='margem'?'MARGIN_PASSWORD':aba==='vendedores'?'SELLERS_PASSWORD':aba==='comissao'?'COMMISSION_PASSWORD':null;
   if(!envName)return res.status(400).json({error:'Área inválida.'});
   const expected=process.env[envName];
   if(!expected)return res.status(503).json({error:`Acesso indisponível: configure ${envName} no Render.`});

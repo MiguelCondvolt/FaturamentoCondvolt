@@ -1,0 +1,27 @@
+TICKET MÉDIO POR CLIENTE
+
+Na Visão Gerencial foi adicionada uma tabela com todos os clientes do recorte:
+Cliente | Faturamento | NFs/pedidos únicos | Ticket médio.
+Cálculo: soma da Receita do cliente / quantidade de documentos distintos desse
+cliente. Várias linhas da mesma nota não aumentam a contagem de documentos.
+Os filtros de ano e mês são respeitados e sucata não entra nessa análise.
+A tabela é ordenada do maior para o menor ticket, com busca e páginas de 50 clientes.
+Clique em um cliente (ou Enter na linha) para detalhar os registros.
+Ticket é um valor monetário, não um percentual de participação.
+
+ATUALIZAÇÃO A PARTIR DA VERSÃO FATURAMENTO CORRIGIDO
+Substitua somente os arquivos abaixo, mantendo-os dentro de public:
+public/index.html
+public/app.js
+public/style.css
+No Render, publique esses três arquivos nos mesmos caminhos do repositório,
+aguarde o deploy Live e atualize o navegador com Ctrl+F5.
+Para testar localmente, mantenha a configuração de senhas anterior e execute
+npm start na pasta condvolt-drilldown. Atualize o navegador com Ctrl+F5.
+Se a página for recarregada e não houver banco, importe novamente a planilha.
+Não é necessário mudar variáveis de ambiente ou instalar novas dependências.
+
+O ZIP também contém o projeto completo. As correções de Receita e a senha
+COMMISSION_PASSWORD da entrega anterior permanecem incluídas.
+Testes locais: todos os clientes de julho de 2026, busca, paginação,
+detalhamento, totais dos 22 meses e autorização da aba Comissão.

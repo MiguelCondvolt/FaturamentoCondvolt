@@ -1,0 +1,90 @@
+CONDVOLT — VERSÃO ANALÍTICA
+
+MANTIDO
+Sem IA; Receita como faturamento neste Excel; sucata separada; senhas de Margem,
+Vendedores e Comissão; histórico; ticket médio por cliente e comparativo anual.
+
+NOVAS ABAS
+1. CLIENTES ABC
+Classificação por faturamento comercial do período selecionado.
+Clientes com receita positiva são ordenados do maior para o menor.
+A: começa antes dos 80% acumulados; B: antes dos 95%; C: restante.
+O cliente que cruza o limite fica na classe em que começou, evitando dividir
+um mesmo cliente. Assim, A pode representar mais de 80% da receita positiva.
+Receitas zero/negativas ficam sem classe. Não alteramos nem inventamos uma
+classificação cadastral da Condvolt. ABC é diferente da família dos produtos.
+Concentração dos 5/10 maiores usa a mesma receita positiva como denominador.
+Há busca, filtros de classe e situação, paginação de 50 linhas e exportação CSV.
+Clique no cliente para detalhar as vendas atuais.
+
+Evolução das compras e ticket: compara o recorte selecionado com o mesmo recorte
+do ano anterior. Exige um ano selecionado e todos os meses equivalentes presentes.
+Na ausência de histórico suficiente, a comparação fica indisponível, não zero.
+Com PostgreSQL, usa a API autenticada de histórico para buscar os meses anteriores.
+Se as colunas de faturamento forem diferentes nos dois anos, bloqueia a comparação.
+Clientes sem compra: tinham receita positiva na base e nenhum documento no recorte
+atual. Isso não comprova perda definitiva de cliente. Devoluções/receita negativa
+com documentos são tratadas como redução/ajuste, e não ausência de compra.
+Sem compra na base não significa primeiro cadastro ou cliente novo para sempre.
+Ticket = soma da receita do cliente / documentos distintos; não média por linha.
+Confira se os meses estão fechados antes de concluir crescimento/queda.
+
+2. PRODUTOS E FAMÍLIAS
+Receita, participação, margem R$, margem % e documentos por descrição de produto
+ou pela coluna Familia. Pesquisa e ordenação por receita, margem R$ ou margem %.
+Acesso usa a mesma senha de Margem. Os percentuais usam as somas dos valores,
+não a média simples das linhas. Famílias ausentes são informadas na interface.
+
+3. METAS
+Cadastre uma meta positiva aprovada pela empresa, por mês. Não criamos metas.
+Os cartões seguem o ano e mês selecionados nos filtros gerais, sem sucata.
+Mostram meta, realizado, percentual atingido e falta para atingir.
+São metas LOCAIS ao navegador e ao endereço: localhost e Render não compartilham.
+Use exportação/importação JSON para transportar metas. Importação pede confirmação
+antes de mesclar/substituir meses. Limpar os dados do navegador pode apagar metas.
+Não há compartilhamento automático das metas no servidor nem projeção de fechamento.
+
+4. CONFERÊNCIA
+Mostra receita com sucata, receita de sucata, receita comercial e a diferença
+entre essas parcelas. Deve zerar, mas isso não substitui conferir com o Excel.
+Identifica as colunas usadas e conta dados ausentes, valores negativos/zero e
+identificadores de documento substituídos por linha. Clientes, canais e vendedores
+sem identificação devem ser conferidos na origem. Linhas sem data são contadas
+na base carregada inteira porque filtros de data poderiam ocultá-las.
+
+NOMES MAIS PRECISOS
+Margem bruta agora se chama Margem informada na planilha.
+Se a coluna for Custo MP, o cartão diz Custo de matéria-prima; para outras colunas,
+mostra qual foi reconhecida. Isso não representa automaticamente o custo completo.
+
+ATUALIZAR A PARTIR DA VERSÃO TICKET POR CLIENTE
+Substitua public/index.html, public/app.js, public/style.css e ADICIONE
+public/analytics.js. A pasta public deve continuar sendo uma pasta.
+Não deixe analytics.js na raiz do projeto.
+Também é possível usar o projeto completo deste ZIP.
+No GitHub envie o conteúdo de condvolt-drilldown, sem node_modules nem o ZIP.
+No Render preserve as variáveis e aguarde o deploy ficar Live. Use Ctrl+F5.
+Não há dependências ou variáveis novas. Nenhum banco precisa ser apagado.
+Se os dados anteriores foram importados usando Receita Líquida, reimporte o Excel
+completo para corrigir os períodos antes de comparar.
+
+LOCAL: no PowerShell, DENTRO de condvolt-drilldown, onde está package.json:
+npm ci
+$env:PORT = '3010'
+$env:UPLOAD_PASSWORD = '3468'
+$env:MARGIN_PASSWORD = '3468'
+$env:SELLERS_PASSWORD = '3468'
+$env:COMMISSION_PASSWORD = '3468'
+npm start
+Abra http://localhost:3010. Se aparecer 8080/SISTEMA CORPORATIVO NODE CONDVOLT,
+foi iniciado outro projeto; confira a pasta. Se já estiver instalado, npm ci
+não precisa ser repetido. Pare o servidor anterior com Ctrl+C antes de iniciar.
+
+TESTES LOCAIS
+ABC na planilha real; receitas negativas; fronteiras de classe; documentos com
+várias linhas; redução de compra; ausência de compra; ano anterior ausente;
+consulta histórica; bloqueio de bases de receita incompatíveis; metas locais;
+produtos/famílias; senha de produtos; ticket e conciliação dos 22 meses.
+Esta entrega não publica automaticamente no GitHub/Render.
+As senhas continuam sendo barreiras de navegação: dados importados já enviados ao
+navegador não ficam isolados por usuário apenas por essas senhas de abas.

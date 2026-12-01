@@ -17,6 +17,9 @@ const authorizedDashboardTabs = new Set();
 
 let dataset = null;
 let currentRows = [];
+let clientTickets = [];
+let clientTicketPage = 0;
+const clientTicketPageSize = 50;
 let currentHeaders = [];
 let historyEnabled = false;
 let historyMonths = [];
@@ -163,12 +166,12 @@ uploadForm.addEventListener('submit', async (event) => {
 tabs.addEventListener('click', async (event) => {
   const button = event.target.closest('.tab');
   if (!button) return;
-  if (['margem','vendedores'].includes(button.dataset.tab)) {
-    const label=button.dataset.tab==='margem'?'Margem':'Vendedores';
+  if (['margem','vendedores','comissao','produtos'].includes(button.dataset.tab)) {
+    const label=['margem','produtos'].includes(button.dataset.tab)?'Margem':button.dataset.tab==='comissao'?'Comissão':'Vendedores';
     const password=window.prompt(`Senha para acessar ${label}:`);
     if (!password) return;
     try {
-      const response=await fetch('/api/autorizar-aba',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({aba:button.dataset.tab,senha:password})});
+      const response=await fetch('/api/autorizar-aba',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({aba:button.dataset.tab==='produtos'?'margem':button.dataset.tab,senha:password})});
       const result=await response.json();
       if (!response.ok) {showMessage(result.error||'Acesso negado.','error');return;}
       authorizedDashboardTabs.add(button.dataset.tab);
@@ -368,6 +371,7 @@ function renderAll() {
   if (document.querySelector('#panel-dados.active')) renderDataTable();
   addMetricComparisons(mainRows, scrapRows);
   showChannelAvailability(mainRows);
+  document.dispatchEvent(new Event('dashboard:render'));
 }
 
 function uniqueOrders(rows) {
@@ -441,6 +445,7 @@ function monthlyRatio(rows, numeratorKey, denominatorKey) {
 }
 
 function renderGerencial(rows) {
+  updateClientTickets(rows);
   const total = sum(rows, '__faturamento');
   const pedidos = uniqueOrders(rows);
   setText('gTotal', money.format(total));
@@ -477,6 +482,7 @@ function renderMargem(rows) {
   setText('mValor', money.format(margem));
   setText('mPct', `${percent.format(safeDiv(margem, faturamento)*100)}%`);
   setText('mCusto', money.format(custo));
+  setText('costColumnLabel',dataset.colunas.custo === 'Custo MP' ? 'Custo de matéria-prima' : `Custo: ${dataset.colunas.custo || 'coluna ausente'}`);
   setText('mPedido', money.format(safeDiv(margem, pedidos)));
   renderChart('margemMes', monthlyRatio(rows, '__margemValor', '__faturamento'), v => `${percent.format(v)}%`, 'blue');
   renderRanking('margemCliente', groupSum(rows, r => r.__cliente, '__margemValor'), money.format.bind(money), 10);
@@ -827,6 +833,8 @@ function populateCompareYears(years){
 ['compareBase','compareTarget','compareSameMonths'].forEach(id=>document.getElementById(id).addEventListener('change',renderComparison));
 function renderComparison(){
  const yearA=document.getElementById('compareBase').value,yearB=document.getElementById('compareTarget').value;
+ for (const [id,label] of [['compareHeadBase',`Faturamento ${yearA} (R$)`],['compareHeadTarget',`Faturamento ${yearB} (R$)`],['compareHeadMarginBase',`Margem ${yearA} (%)`],['compareHeadMarginTarget',`Margem ${yearB} (%)`]]) setText(id,label);
+ setText('compareSource',`Base de faturamento: ${dataset?.colunas.faturamento || 'não identificada'}; sucata excluída. Margem R$ mantém o valor informado na planilha; margem % = soma da margem R$ ÷ soma do faturamento × 100.`);
  const note=document.getElementById('compareNotice'),chart=document.getElementById('compareChart'),table=document.getElementById('compareTable');
  chart.replaceChildren();table.replaceChildren();const legend=document.getElementById('compareLegend');legend.replaceChildren();if(!yearA||!yearB){note.textContent='Importe dados com datas válidas para comparar anos.';return;}
  const compareMonth = historyEnabled ? '' : filterMonth.value;
@@ -859,7 +867,7 @@ function renderComparison(){
    bars.append(bar);
   }
   const label=document.createElement('span');label.textContent=monthName(p.m).slice(0,3)+` · ${yearA}/${yearB}`;block.append(bars,label);chart.append(block);
-  const values=[monthName(p.m),p.ma?money.format(p.ra):'Sem dados',p.mb?money.format(p.rb):'Sem dados',p.ma&&p.mb?money.format(p.rb-p.ra):'—',p.ma&&p.mb?pctChange(p.rb,p.ra):'—',p.ma?`${percent.format(p.marginA)}%`:'—',p.mb?`${percent.format(p.marginB)}%`:'—'];
+  const values=[monthName(p.m),p.ma?money.format(p.ra):'Sem dados',p.mb?money.format(p.rb):'Sem dados',p.ma&&p.mb?money.format(p.rb-p.ra):'—',p.ma&&p.mb?pctChange(p.rb,p.ra):'—',p.ma?`${percent.format(p.marginA)}%`:'—',p.mb?`${percent.format(p.marginB)}%`:'—',p.ma&&p.mb?`${p.marginB-p.marginA>=0?'+':''}${percent.format(p.marginB-p.marginA)} p.p.`:'—'];
   const tr=document.createElement('tr');values.forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td);});
   const detailYear = p.mb ? yearB : p.ma ? yearA : null;
   if (detailYear) {
@@ -906,3 +914,50 @@ drillConfig.sellerCommission=['Comissão por vendedor','vendedor',false];
 drillConfig.sellerClients=['Clientes por vendedor','cliente',false];
 
 refreshHistory().catch(error => showMessage(error.message, 'error'));
+
+// Client-level ticket: one document counts once even when it contains several items.
+function updateClientTickets(rows) {
+  const grouped = new Map();
+  for (const row of rows) {
+    const name = textValue(row.__cliente);
+    if (!grouped.has(name)) grouped.set(name, { name, revenue: 0, orders: new Set() });
+    const client = grouped.get(name);
+    client.revenue += Number(row.__faturamento) || 0;
+    if (row.__pedido) client.orders.add(row.__pedido);
+  }
+  clientTickets = Array.from(grouped.values(), item => ({
+    name: item.name, revenue: item.revenue, orders: item.orders.size,
+    ticket: item.orders.size ? item.revenue / item.orders.size : null
+  })).sort((a, b) => (b.ticket ?? -Infinity) - (a.ticket ?? -Infinity) || a.name.localeCompare(b.name, 'pt-BR'));
+  clientTicketPage = 0;
+  renderClientTickets();
+}
+function renderClientTickets() {
+  const query = document.getElementById('clientTicketSearch').value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim();
+  const selected = clientTickets.filter(item => item.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').includes(query));
+  const pages = Math.max(1, Math.ceil(selected.length / clientTicketPageSize));
+  clientTicketPage = Math.min(clientTicketPage, pages - 1);
+  const body = document.getElementById('clientTicketTable');
+  body.replaceChildren();
+  for (const item of selected.slice(clientTicketPage * clientTicketPageSize, (clientTicketPage + 1) * clientTicketPageSize)) {
+    const tr = document.createElement('tr');
+    for (const value of [item.name, money.format(item.revenue), integer.format(item.orders), item.ticket === null ? '—' : money.format(item.ticket)]) {
+      const td = document.createElement('td'); td.textContent = value; tr.append(td);
+    }
+    tr.tabIndex = 0;
+    tr.title = `Detalhar registros de ${item.name}`;
+    tr.addEventListener('click', () => openDrill('topClientes', item.name));
+    tr.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openDrill('topClientes', item.name); } });
+    body.append(tr);
+  }
+  if (!selected.length) {
+    const tr = document.createElement('tr'), td = document.createElement('td');
+    td.colSpan = 4; td.textContent = 'Nenhum cliente encontrado para este período e busca.'; tr.append(td); body.append(tr);
+  }
+  document.getElementById('clientTicketPage').textContent = `${integer.format(selected.length)} clientes · Página ${clientTicketPage + 1} de ${pages}`;
+  document.getElementById('clientTicketPrev').disabled = clientTicketPage === 0;
+  document.getElementById('clientTicketNext').disabled = clientTicketPage >= pages - 1;
+}
+document.getElementById('clientTicketSearch').addEventListener('input', () => { clientTicketPage = 0; renderClientTickets(); });
+document.getElementById('clientTicketPrev').addEventListener('click', () => { if (clientTicketPage > 0) { clientTicketPage--; renderClientTickets(); } });
+document.getElementById('clientTicketNext').addEventListener('click', () => { clientTicketPage++; renderClientTickets(); });
