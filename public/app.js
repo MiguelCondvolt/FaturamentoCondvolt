@@ -12,8 +12,59 @@ const filterMonth = document.getElementById('filterMonth');
 const clearFilters = document.getElementById('clearFilters');
 const appShell = document.querySelector('.app-shell');
 let uploadPassword = '';
+let maxUploadMb = 1024, maxUploadBytes = 1024 * 1024 * 1024;
+const uploadHint = () => `.xlsx ou .xls · até ${maxUploadMb} MB`;
+const uploadConfigReady = fetch('/api/importacao/config', { cache: 'no-store' }).then(async response => {
+  if (!response.ok) return;
+  const config = await response.json();
+  if (Number.isInteger(config.maxUploadMb) && config.maxUploadMb >= 1 && config.maxUploadMb <= 1024 && config.maxUploadBytes === config.maxUploadMb * 1024 * 1024) {
+    maxUploadMb = config.maxUploadMb; maxUploadBytes = config.maxUploadBytes;
+    if (!fileInput.files[0]) fileName.textContent = uploadHint();
+  }
+}).catch(() => {});
+
 let selectedDrillContext = null;
 const authorizedDashboardTabs = new Set();
+const accessStorageKey = 'condvolt-access-session-v1';
+function askAccessPassword(label) {
+  const dialog=document.getElementById('accessDialog');
+  if(typeof dialog.showModal !== 'function')return Promise.resolve(window.prompt(`Senha para acessar ${label}:`));
+  return new Promise(resolve=>{
+    const input=document.getElementById('accessPassword'),form=document.getElementById('accessForm');
+    document.getElementById('accessArea').textContent=label;
+    input.value='';
+    const finish=value=>{form.removeEventListener('submit',submit);dialog.removeEventListener('close',cancel);dialog.removeEventListener('cancel',cancel);document.getElementById('accessCancel').removeEventListener('click',cancel);if(dialog.open)dialog.close();input.value='';resolve(value);};
+    const cancel=event=>{event?.preventDefault();finish('');};
+    const submit=event=>{event.preventDefault();if(input.value)finish(input.value);};
+    form.addEventListener('submit',submit);dialog.addEventListener('close',cancel);dialog.addEventListener('cancel',cancel);document.getElementById('accessCancel').addEventListener('click',cancel);
+    dialog.showModal();input.focus();
+  });
+}
+
+const protectedArea = tab => tab === 'produtos' ? 'margem' : tab;
+function accessRemember() {
+  try { sessionStorage.setItem(accessStorageKey, JSON.stringify([...authorizedDashboardTabs])); } catch {}
+  const any = authorizedDashboardTabs.size > 0;
+  document.getElementById('lockAccess').classList.toggle('hidden', !any);
+  document.querySelectorAll('.tab').forEach(button => {
+    const area = protectedArea(button.dataset.tab);
+    const restricted = ['margem', 'vendedores', 'comissao'].includes(area);
+    button.classList.toggle('access-open', restricted && authorizedDashboardTabs.has(area));
+    button.classList.toggle('access-locked', restricted && !authorizedDashboardTabs.has(area));
+  });
+}
+try {
+  const areas = JSON.parse(sessionStorage.getItem(accessStorageKey) || '[]');
+  if (Array.isArray(areas)) areas.filter(area => ['margem','vendedores','comissao'].includes(area)).forEach(area => authorizedDashboardTabs.add(area));
+} catch {}
+accessRemember();
+document.getElementById('lockAccess').addEventListener('click', () => {
+  authorizedDashboardTabs.clear(); uploadPassword = ''; accessRemember();
+  if (['margem','produtos','comissao','vendedores'].some(tab => document.getElementById(`panel-${tab}`).classList.contains('active'))) {
+    document.querySelector('[data-tab="gerencial"]').click();
+  }
+  showMessage('Acessos bloqueados. A senha será solicitada novamente.', 'success');
+});
 
 let dataset = null;
 let currentRows = [];
@@ -58,7 +109,7 @@ fileInput.addEventListener('click', (event) => {
 });
 fileInput.addEventListener('change', () => {
   const file = fileInput.files[0];
-  fileName.textContent = file ? file.name : '.xlsx ou .xls · até 40 MB';
+  fileName.textContent = file ? file.name : uploadHint();
 });
 
 function setUploadFormOpen(open) {
@@ -71,7 +122,7 @@ replaceExcel.addEventListener('click', () => {
   const open = uploadForm.classList.contains('hidden');
   if (!open) {
     uploadForm.reset();
-    fileName.textContent = '.xlsx ou .xls · até 40 MB';
+    fileName.textContent = uploadHint();
     uploadPassword = '';
     hideMessage();
   }
@@ -82,6 +133,8 @@ uploadForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   const file = fileInput.files[0];
   if (!file) return showMessage('Selecione um arquivo Excel.', 'error');
+  await uploadConfigReady;
+  if (file.size > maxUploadBytes) return showMessage(`O arquivo excede o limite de ${maxUploadMb} MB.`, 'error');
   if (!uploadPassword) { uploadPassword = window.prompt('Senha para atualizar o dashboard:') || ''; }
   if (!uploadPassword) return showMessage('Informe a senha de importação.', 'error');
 
@@ -89,6 +142,7 @@ uploadForm.addEventListener('submit', async (event) => {
   replaceExcel.disabled = true;
   submitBtn.textContent = 'Processando...';
   hideMessage();
+  document.dispatchEvent(new Event('condvolt:import-start'));
 
   try {
     const formData = new FormData();
@@ -156,6 +210,7 @@ uploadForm.addEventListener('submit', async (event) => {
     uploadPassword = '';
     showMessage(error.message, 'error');
   } finally {
+    document.dispatchEvent(new Event('condvolt:import-end'));
     submitBtn.disabled = false;
     replaceExcel.disabled = false;
     if (uploadForm.classList.contains('hidden')) replaceExcel.focus();
@@ -166,15 +221,17 @@ uploadForm.addEventListener('submit', async (event) => {
 tabs.addEventListener('click', async (event) => {
   const button = event.target.closest('.tab');
   if (!button) return;
-  if (['margem','vendedores','comissao','produtos'].includes(button.dataset.tab)) {
+  const area = protectedArea(button.dataset.tab);
+  if (['margem','vendedores','comissao'].includes(area) && !authorizedDashboardTabs.has(area)) {
     const label=['margem','produtos'].includes(button.dataset.tab)?'Margem':button.dataset.tab==='comissao'?'Comissão':'Vendedores';
-    const password=window.prompt(`Senha para acessar ${label}:`);
+    const password=await askAccessPassword(label);
     if (!password) return;
     try {
       const response=await fetch('/api/autorizar-aba',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({aba:button.dataset.tab==='produtos'?'margem':button.dataset.tab,senha:password})});
-      const result=await response.json();
+      const result=await readDashboardResponse(response);
       if (!response.ok) {showMessage(result.error||'Acesso negado.','error');return;}
-      authorizedDashboardTabs.add(button.dataset.tab);
+      authorizedDashboardTabs.add(area);
+      accessRemember();
     } catch {showMessage('Não foi possível verificar a autorização.','error');return;}
   }
   document.querySelectorAll('.tab').forEach(tab => tab.classList.toggle('active', tab === button));
@@ -206,7 +263,7 @@ function labelPeriod(period) {
 
 function closeImportForm() {
   uploadForm.reset();
-  fileName.textContent = '.xlsx ou .xls · até 40 MB';
+  fileName.textContent = uploadHint();
   setUploadFormOpen(false);
   replaceExcel.classList.remove('hidden');
 }
@@ -227,6 +284,7 @@ function displayDataset(data) {
   dashboard.classList.remove('hidden');
   document.getElementById('fileStatus').textContent = `${data.arquivo} carregado`;
   const period = data.periodo ? `${labelPeriod(data.periodo)} · ` : '';
+  document.getElementById('metaCompact').textContent = `${data.arquivo} · ${integer.format(data.totalLinhas)} registros`;
   document.getElementById('meta').textContent = `${period}${data.arquivo} · aba ${data.aba} · ${integer.format(data.totalLinhas)} linhas · Faturamento: ${data.colunas.faturamento || 'não identificado'} · Canal: ${data.colunas.canal || 'coluna ausente'}`;
   dataPage = 0;
   renderAll();
@@ -790,7 +848,9 @@ function addMetricComparisons(rows,scrapRows){
   const el=document.getElementById(id);if(!el)return;
   let hint=el.parentElement.querySelector('.metric-variation');if(!hint){hint=document.createElement('small');hint.className='metric-variation';el.after(hint);}
   const comparable=base&&(savedPrior?.registros || prior.length)&&id!=='sTotal';
-  hint.textContent=definition+(comparable?` · ${pctChange(value,previous)} vs. ${base}`:'');
+  hint.textContent=comparable?`${pctChange(value,previous)} vs. ${base}`:'';
+  hint.hidden=!comparable;
+  el.title=definition;
   hint.title=comparable?'Variação = (valor atual − valor do ano anterior) ÷ |valor anterior|.':'Definição do indicador; não é uma participação percentual.';
  });
 }
@@ -858,15 +918,33 @@ function renderComparison(){
  }
  const pairs=months.map(m=>({m,ra:sum(a.filter(r=>r.__data.slice(5,7)===m),'__faturamento'),rb:sum(b.filter(r=>r.__data.slice(5,7)===m),'__faturamento'),ma:monthsA.has(m),mb:monthsB.has(m),marginA:safeDiv(sum(a.filter(r=>r.__data.slice(5,7)===m),'__margemValor'),sum(a.filter(r=>r.__data.slice(5,7)===m),'__faturamento'))*100,marginB:safeDiv(sum(b.filter(r=>r.__data.slice(5,7)===m),'__margemValor'),sum(b.filter(r=>r.__data.slice(5,7)===m),'__faturamento'))*100}));
  const max=Math.max(1,...pairs.flatMap(p=>[p.ra,p.rb]));
+ const min=Math.min(0,...pairs.flatMap(p=>[p.ra,p.rb]));
+ const span=max-min, plotHeight=188;
+ const positiveHeight=max/span*plotHeight,negativeHeight=-min/span*plotHeight;
+ chart.style.setProperty('--compare-zero',`${positiveHeight}px`);
+ const axis=document.createElement('div');axis.className='compare-axis';
+ for(const [value,top] of [[max,0],[max/2,positiveHeight/2],[0,positiveHeight]]){
+  const mark=document.createElement('span');mark.textContent=compactMoney(value);mark.style.top=`${top}px`;axis.append(mark);
+ }
+ if(min<0){const mark=document.createElement('span');mark.textContent=compactMoney(min);mark.style.top=`${plotHeight}px`;axis.append(mark);}
+ chart.append(axis);
  pairs.forEach(p=>{
   const block=document.createElement('div');block.className='compare-month';
   const bars=document.createElement('div');bars.className='compare-bars';
   for(const [v,exists,cls,year] of [[p.ra,p.ma,'base',yearA],[p.rb,p.mb,'target',yearB]]){
-   const bar=document.createElement('div');bar.className=`compare-bar ${cls}`;bar.style.height=`${exists?Math.max(4,v/max*175):0}px`;bar.title=`${monthName(p.m)} de ${year}: ${exists?money.format(v):'Sem dados'}. Clique para detalhar.`;
+   const column=document.createElement('div');column.className='compare-column';
+   const bar=document.createElement('div');bar.className=`compare-bar ${cls}${v<0?' negative':''}`;
+   const height=exists?Math.abs(v)/span*plotHeight:0;
+   bar.style.height=`${height}px`;bar.style.top=`${v>=0?positiveHeight-height:positiveHeight}px`;
+   bar.title=`${monthName(p.m)} de ${year}: ${exists?money.format(v):'Sem dados'}. Clique para detalhar.`;
+   const value=document.createElement('span');value.className='compare-value';value.textContent=exists?compactMoney(v):'—';value.title=bar.title;
+   value.style.top=`${v>=0?Math.max(-22,positiveHeight-height-21):positiveHeight+height+3}px`;
    if(exists){bar.tabIndex=0;bar.setAttribute('role','button');bar.setAttribute('aria-label',bar.title);bar.addEventListener('click',()=>openCompareDrill(p.m,year));bar.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openCompareDrill(p.m,year);}});}
-   bars.append(bar);
+   column.append(bar,value);bars.append(column);
   }
-  const label=document.createElement('span');label.textContent=monthName(p.m).slice(0,3)+` · ${yearA}/${yearB}`;block.append(bars,label);chart.append(block);
+  const label=document.createElement('span');label.className='compare-month-name';label.textContent=monthName(p.m).slice(0,3);
+  const growth=document.createElement('span');growth.className='compare-month-change';growth.textContent=p.ma&&p.mb?pctChange(p.rb,p.ra):'Sem comparação';growth.title=`Variação de ${yearB} sobre ${yearA}`;growth.classList.toggle('decline',p.ra>p.rb&&p.ma&&p.mb);
+  block.append(bars,label,growth);chart.append(block);
   const values=[monthName(p.m),p.ma?money.format(p.ra):'Sem dados',p.mb?money.format(p.rb):'Sem dados',p.ma&&p.mb?money.format(p.rb-p.ra):'—',p.ma&&p.mb?pctChange(p.rb,p.ra):'—',p.ma?`${percent.format(p.marginA)}%`:'—',p.mb?`${percent.format(p.marginB)}%`:'—',p.ma&&p.mb?`${p.marginB-p.marginA>=0?'+':''}${percent.format(p.marginB-p.marginA)} p.p.`:'—'];
   const tr=document.createElement('tr');values.forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td);});
   const detailYear = p.mb ? yearB : p.ma ? yearA : null;

@@ -6,6 +6,7 @@ const { fork } = require('node:child_process');
 const readline = require('node:readline');
 const { once } = require('node:events');
 const multer = require('multer');
+const { maxUploadMb, maxUploadBytes } = require('./upload-config');
 
 const jobs = new Map();
 let active = false;
@@ -39,12 +40,15 @@ async function streamDataset(res, job) {
 }
 
 function attachImports(app, requireUploadPassword, history) {
+  app.get('/api/importacao/config', (req, res) => {
+    res.set('Cache-Control', 'no-store').json({ maxUploadMb, maxUploadBytes });
+  });
   const upload = multer({
     storage: multer.diskStorage({
       destination: (req, file, cb) => cb(null, req.importJob.directory),
       filename: (req, file, cb) => cb(null, 'source' + path.extname(file.originalname).toLowerCase())
     }),
-    limits: { fileSize: 40 * 1024 * 1024, files: 1, fields: 1 },
+    limits: { fileSize: maxUploadBytes, files: 1, fields: 1 },
     fileFilter: (req, file, cb) => cb(null, ['.xlsx', '.xls'].includes(path.extname(file.originalname).toLowerCase()))
   }).single('arquivo');
 
@@ -61,13 +65,13 @@ function attachImports(app, requireUploadPassword, history) {
           active = false;
           await cleanup(job);
           return res.status(error?.code === 'LIMIT_FILE_SIZE' ? 413 : 400)
-            .json({ error: error?.code === 'LIMIT_FILE_SIZE' ? 'O arquivo excede o limite de 40 MB.' : 'Selecione um arquivo Excel .xlsx ou .xls válido.' });
+            .json({ error: error?.code === 'LIMIT_FILE_SIZE' ? `O arquivo excede o limite de ${maxUploadMb} MB.` : 'Selecione um arquivo Excel .xlsx ou .xls válido.' });
         }
         jobs.set(job.id, job);
         const worker = fork(path.join(__dirname, 'import-worker.js'), [
           req.file.path, directory, path.extname(req.file.originalname).toLowerCase(), req.file.originalname
         ], { execArgv: ['--max-old-space-size=180'], stdio: ['ignore', 'ignore', 'ignore', 'ipc'] });
-        const timeout = setTimeout(() => worker.kill(), 15 * 60_000);
+        const timeout = setTimeout(() => worker.kill(), 30 * 60_000);
         worker.on('message', message => {
           if (message.memoryMiB) {
             job.combinedPeakMiB = Math.max(job.combinedPeakMiB || 0,

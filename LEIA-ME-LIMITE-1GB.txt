@@ -1,0 +1,34 @@
+LIMITE DE ENVIO: 1 GB POR PLANILHA
+
+O padrão agora é 1024 MB (1.073.741.824 bytes) por arquivo .xlsx/.xls.
+O arquivo continua sendo recebido em disco e só há uma importação por vez.
+MAX_UPLOAD_MB permite configurar um inteiro de 1 a 1024; padrão 1024.
+A interface lê a configuração do servidor e valida antes de iniciar o envio.
+Arquivos acima do limite recebem HTTP 413 com o limite configurado.
+O tempo de recebimento do servidor Node e de processamento foi ampliado para
+30 minutos. Proxies/hospedagem podem impor seus próprios limites e tempos.
+
+ATUALIZAR
+Use o projeto completo deste ZIP ou atualize estes arquivos nos mesmos caminhos:
+upload-config.js (NOVO, na raiz junto de server.js)
+import-jobs.js
+server.js
+public/app.js
+public/index.html
+Preserve os demais arquivos public da versão ajustada, incluindo layout.js.
+No Render adicione/ajuste MAX_UPLOAD_MB = 1024 e faça novo deploy.
+Não altere as outras variáveis de senhas/banco. No navegador use Ctrl+F5.
+Localmente, pare com Ctrl+C e reinicie npm start dentro de condvolt-drilldown.
+Se MAX_UPLOAD_MB já existir no ambiente, ajuste para 1024 antes de iniciar.
+
+Este é o limite de upload, não uma garantia de processamento de qualquer Excel
+com 1 GB. RAM, espaço temporário, estrutura da planilha e memória do navegador
+continuam limitando o processamento. Aumentar o limite não compra memória.
+O leitor isolado mantém o limite de heap anterior; um .xls volumoso pode exceder
+essa memória. O histórico deve ser configurado em banco para persistir os dados.
+
+TESTES LOCAIS
+Configuração padrão 1 GB, valores configuráveis, rejeição de configuração inválida,
+rota de configuração, importação real de XLSX válido com mais de 42 MB e rejeição
+HTTP 413 de arquivo acima de limite configurado. Não foi testada uma planilha
+real de 1 GB. Valide a maior planilha real no plano de servidor escolhido.

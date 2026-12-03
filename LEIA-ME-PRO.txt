@@ -1,0 +1,78 @@
+CONDVOLT PRO — 03/12/2026
+
+O QUE FOI ALTERADO
+• Menu lateral no computador; navegação horizontal compacta no celular.
+• Hierarquia visual renovada: títulos menores, indicadores com menos texto,
+  tabelas mais discretas e cores da Condvolt preservadas.
+• Nome do arquivo fica em um resumo compacto. Detalhes da base, critérios e
+  explicações longas ficam em painéis recolhidos Como funciona/Fonte e critérios.
+• Importar metas agora é um botão próprio. O campo nativo Escolher ficheiro
+  não aparece. O nome do arquivo aparece após a escolha.
+• As análises, senhas e correções de faturamento/Receita continuam incluídas.
+
+METAS CORRIGIDAS
+Antes, o formulário usava um mês e os indicadores dependiam dos filtros gerais.
+Agora os cartões usam sempre o Mês de referência do próprio formulário.
+O seletor começa no período mais recente disponível e pode ser alterado.
+Digite, por exemplo, 15.000.000,00 ou 15000000. O valor é formatado ao salvar.
+São aceitos valores positivos. Campos inválidos mostram mensagem e não sobrescrevem.
+Salvar atualiza os cartões e a lista de metas. Clique em uma meta da lista para
+editar; Remover pede confirmação. Exportar baixa JSON; Importar valida o JSON
+antes de mesclar os meses, com confirmação para substituir meses repetidos.
+Períodos sem dados aparecem como indisponíveis, não como realizado zero.
+No modo histórico, o realizado usa os totais mensais armazenados no histórico.
+Metas antigas deste mesmo navegador/endereço são preservadas.
+As metas continuam locais ao navegador e endereço, com exportação/importação.
+Não há sincronização automática das metas entre computadores.
+
+SENHAS POR SESSÃO
+Cada área protegida pede sua senha somente no primeiro acesso dessa aba do
+navegador. Reabrir a mesma área não pede novamente, inclusive após recarregar.
+Margem e Produtos e famílias compartilham a autorização de Margem.
+Comissão e Vendedores têm suas próprias autorizações.
+A senha é validada pelo servidor e não é salva em armazenamento do navegador.
+Apenas os nomes das áreas liberadas são guardados em sessionStorage.
+Uma aba nova começa bloqueada. Ao fechar a aba, normalmente a sessão termina;
+restauração de abas pelo navegador pode restaurá-la. Use Bloquear acessos
+para encerrar manualmente. Isso não substitui autenticação por usuário no servidor.
+As senhas de abas continuam sendo barreiras de navegação: dados importados já
+recebidos pelo navegador não ficam isolados por usuário apenas por essas senhas.
+
+ATUALIZAR O PROJETO QUE JÁ ESTÁ FUNCIONANDO
+Pare o servidor no terminal com Ctrl+C.
+Copie os quatro arquivos abaixo do ZIP para a pasta public do seu projeto:
+public/index.html
+public/app.js
+public/analytics.js
+public/style.css
+Substitua os arquivos existentes; preserve a pasta public.
+Nenhuma dependência ou variável nova foi adicionada.
+Execute npm start na pasta que contém package.json e atualize com Ctrl+F5.
+Se a base não for persistida em banco, importe o Excel novamente após recarregar.
+No GitHub, atualize esses mesmos quatro caminhos e aguarde o deploy ficar Live.
+As variáveis de senha do Render devem continuar configuradas.
+
+USAR O PROJETO COMPLETO
+Extraia o ZIP. Abra a pasta condvolt-drilldown no VS Code.
+Ela precisa conter package.json, server.js e public.
+No PowerShell, dentro dessa pasta:
+npm ci
+$env:PORT = '3010'
+$env:UPLOAD_PASSWORD = '3468'
+$env:MARGIN_PASSWORD = '3468'
+$env:SELLERS_PASSWORD = '3468'
+$env:COMMISSION_PASSWORD = '3468'
+npm start
+Abra http://localhost:3010 e deixe o terminal aberto.
+Se aparecer 8080/SISTEMA CORPORATIVO NODE CONDVOLT, outro projeto foi iniciado.
+Confira se você entrou na pasta condvolt-drilldown.
+
+VALIDAÇÃO
+Testes funcionais locais: metas BRL, período independente dos filtros, salvar,
+editar, remover, importar/exportar JSON, rejeição de JSON inválido, diálogo de
+senha, senha errada, cancelamento, liberação por sessão, recarregamento, aba nova,
+bloqueio manual, curva ABC, histórico, ticket de clientes, conciliação dos 22 meses,
+rotas de senha e integridade dos scripts/HTML.
+O teste com navegador gráfico real não pôde ser executado neste ambiente; a
+verificação funcional usou DOM simulado e servidor local. Confira o visual no
+seu navegador após atualizar. Esta entrega não publica no GitHub/Render sozinha.

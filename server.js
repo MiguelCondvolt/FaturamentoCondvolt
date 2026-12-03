@@ -38,4 +38,7 @@ app.post('/api/autorizar-aba', (req,res)=>{
 
 require('./import-jobs').attachImports(app, requireUploadPassword, history);
 
-app.listen(PORT, () => console.log(`Dashboard disponível em http://localhost:${PORT}`));
+const server = app.listen(PORT, () => console.log(`Dashboard disponível em http://localhost:${PORT}`));
+
+// Uploads grandes podem precisar de mais tempo para chegar ao servidor.
+server.requestTimeout = 30 * 60 * 1000;

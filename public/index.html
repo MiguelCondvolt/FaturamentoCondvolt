@@ -1,153 +1,145 @@
 <!DOCTYPE html>
+
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Condvolt | Inteligência de Faturamento</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="icon" type="image/jpeg" href="FavLogoCondvolt-2.jpg" />
-  <link rel="stylesheet" href="style.css?v=20261124-analitico" />
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Condvolt | Inteligência de Faturamento</title>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="FavLogoCondvolt-2.jpg" rel="icon" type="image/jpeg"/>
+<link href="style.css?v=20261203-suave" rel="stylesheet"/>
 </head>
 <body>
-  <div class="app-shell">
-    <header class="topbar">
-      <div class="brand">
-        <img class="brand-logo" src="FavLogoCondvolt-2.jpg" alt="Condvolt" />
-        <div class="brand-copy"><strong>INTELIGÊNCIA DE FATURAMENTO</strong><small>Dashboard gerencial</small></div>
-      </div>
-      <div class="topbar-actions">
-        <span id="fileStatus" class="status-pill" role="status">Aguardando Excel</span>
-        <button type="button" id="replaceExcel" class="status-pill hidden" aria-controls="uploadForm" aria-expanded="false">Trocar planilha</button>
-      </div>
-    </header>
-
-    <section class="import-strip">
-      <form id="uploadForm">
-        <label class="file-picker" for="arquivo">
-          <input id="arquivo" name="arquivo" type="file" accept=".xlsx,.xls" required />
-          <span class="file-icon">↥</span>
-          <span><strong>Importar Excel</strong><small id="fileName">.xlsx ou .xls · até 40 MB</small></span>
-        </label>
-        <button type="submit" id="submitBtn">Atualizar dashboard</button>
-      </form>
-      <div id="message" class="message hidden"></div>
-    </section>
-
-    <nav id="tabs" class="tabs hidden" aria-label="Áreas do dashboard">
-      <button class="tab active" data-tab="gerencial">Visão Gerencial</button>
-      <button class="tab" data-tab="frete">Frete</button>
-      <button class="tab" data-tab="margem">Margem</button>
-      <button class="tab" data-tab="canal">Canal</button>
-      <button class="tab" data-tab="comissao">Comissão</button>
-      <button class="tab" data-tab="sucata">Sucata</button>
-      <button class="tab" data-tab="vendedores">Vendedores</button>
-      <button class="tab" data-tab="comparativo">Comparativo Anual</button>
-      <button class="tab" data-tab="abc">Clientes ABC</button><button class="tab" data-tab="produtos">Produtos e famílias</button><button class="tab" data-tab="metas">Metas</button><button class="tab" data-tab="auditoria">Conferência</button><button class="tab" data-tab="dados">Dados</button>
-    </nav>
-
-    <main id="dashboard" class="dashboard hidden">
-      <section class="context-row">
-        <div><span class="eyebrow">BASE CARREGADA</span><p id="meta"></p></div>
-        <div class="filters">
-          <select id="filterYear"><option value="">Todos os anos</option></select>
-          <select id="filterMonth"><option value="">Todos os meses</option></select>
-          <button id="clearFilters" class="secondary-btn" type="button">Limpar filtros</button>
-        </div>
-      </section>
-
-      <section class="tab-panel active" id="panel-gerencial">
-        <div class="panel-title"><div><span class="eyebrow">VISÃO EXECUTIVA</span><h1>Resultado total da empresa</h1></div></div>
-        <div class="metrics metrics-3">
-          <article class="metric-card accent"><span>Faturamento total</span><strong id="gTotal">R$ 0,00</strong><small id="gTotalHint">Período selecionado</small></article>
-          <article class="metric-card"><span>Ticket médio</span><strong id="gTicket">R$ 0,00</strong><small>Faturamento ÷ pedidos</small></article>
-          <article class="metric-card"><span>Pedidos</span><strong id="gPedidos">0</strong><small>NFs/pedidos únicos</small></article>
-        </div>
-        <div class="grid-2">
-          <article class="card chart-card"><div class="section-head"><div><span class="eyebrow">EVOLUÇÃO</span><h2>Faturamento mês a mês</h2></div></div><div id="chartGerencial" class="chart"></div></article>
-          <article class="card"><div class="section-head"><div><span class="eyebrow">CONCENTRAÇÃO</span><h2>Top clientes</h2></div></div><div id="topClientes" class="ranking"></div></article>
-        </div>
-        <div class="grid-2">
-          <article class="card"><div class="section-head"><div><span class="eyebrow">GEOGRAFIA</span><h2>Faturamento por região</h2></div></div><div id="gerencialRegiao" class="ranking"></div></article>
-          <article class="card"><div class="section-head"><div><span class="eyebrow">MIX</span><h2>Faturamento por canal</h2></div></div><div id="gerencialCanal" class="ranking"></div></article>
-        </div>
-        <article class="card">
-          <div class="section-head"><div><span class="eyebrow">CLIENTES</span><h2>Ticket médio por cliente</h2></div></div>
-          <p class="chart-explainer">Faturamento do cliente ÷ suas NFs/pedidos únicos (coluna Serial neste arquivo). Considera o período selecionado, sem sucata. Ordenado do maior para o menor ticket; clique no cliente para detalhar.</p>
-          <label for="clientTicketSearch">Buscar cliente</label>
-          <input id="clientTicketSearch" type="search" placeholder="Digite o nome do cliente" />
-          <div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Faturamento (R$)</th><th>NFs/pedidos únicos</th><th>Ticket médio (R$)</th></tr></thead><tbody id="clientTicketTable"></tbody></table></div>
-          <div class="data-pagination"><button id="clientTicketPrev" type="button" class="secondary-btn">Anterior</button><span id="clientTicketPage" role="status" aria-live="polite"></span><button id="clientTicketNext" type="button" class="secondary-btn">Próxima</button></div>
-        </article>
-      </section>
-
-      <section class="tab-panel" id="panel-frete">
-        <div class="panel-title"><div><span class="eyebrow">LOGÍSTICA</span><h1>Análise de frete</h1></div></div>
-        <div class="metrics metrics-4">
-          <article class="metric-card"><span>Frete total</span><strong id="fTotal">R$ 0,00</strong></article>
-          <article class="metric-card"><span>Frete / faturamento</span><strong id="fPct">0,0%</strong></article>
-          <article class="metric-card"><span>Frete médio / pedido</span><strong id="fMedio">R$ 0,00</strong></article>
-          <article class="metric-card"><span>Pedido com maior frete</span><strong id="fMaior">R$ 0,00</strong></article>
-        </div>
-        <div class="grid-2"><article class="card"><div class="section-head"><div><span class="eyebrow">ESTADOS</span><h2>Frete por estado</h2></div></div><div id="freteEstado" class="ranking"></div></article><article class="card"><div class="section-head"><div><span class="eyebrow">REGIÕES</span><h2>Frete por região</h2></div></div><div id="freteRegiao" class="ranking"></div></article></div>
-        <div class="grid-2"><article class="card"><div class="section-head"><div><span class="eyebrow">CLIENTES</span><h2>Clientes com maior frete</h2></div></div><div id="freteCliente" class="ranking"></div></article><article class="card"><div class="section-head"><div><span class="eyebrow">EFICIÊNCIA</span><h2>Frete % do faturamento por estado</h2></div></div><div id="fretePctEstado" class="ranking"></div></article></div>
-      </section>
-
-      <section class="tab-panel" id="panel-margem">
-        <div class="panel-title"><div><span class="eyebrow">RENTABILIDADE</span><h1>Análise de margem</h1></div></div>
-        <div class="metrics metrics-4">
-          <article class="metric-card accent"><span>Margem informada na planilha</span><strong id="mValor">R$ 0,00</strong></article>
-          <article class="metric-card"><span>Margem %</span><strong id="mPct">0,0%</strong></article>
-          <article class="metric-card"><span id="costColumnLabel">Custo da coluna reconhecida</span><strong id="mCusto">R$ 0,00</strong></article>
-          <article class="metric-card"><span>Margem por pedido</span><strong id="mPedido">R$ 0,00</strong></article>
-        </div>
-        <div class="grid-2"><article class="card chart-card"><div class="section-head"><div><span class="eyebrow">TENDÊNCIA</span><h2>Margem % por mês</h2></div></div><div id="margemMes" class="chart"></div></article><article class="card"><div class="section-head"><div><span class="eyebrow">CLIENTES</span><h2>Margem por cliente</h2></div></div><div id="margemCliente" class="ranking"></div></article></div>
-        <div class="grid-2"><article class="card"><div class="section-head"><div><span class="eyebrow">CANAL</span><h2>Margem % por canal</h2></div></div><div id="margemCanal" class="ranking"></div></article><article class="card"><div class="section-head"><div><span class="eyebrow">ATENÇÃO</span><h2>Menores margens por cliente</h2></div></div><div id="margemBaixa" class="ranking"></div></article></div>
-      </section>
-
-      <section class="tab-panel" id="panel-canal">
-        <div class="panel-title"><div><span class="eyebrow">COMERCIAL</span><h1>Desempenho por canal</h1></div></div>
-        <div class="metrics metrics-3"><article class="metric-card"><span>Canais ativos</span><strong id="cQtd">0</strong></article><article class="metric-card"><span>Canal líder</span><strong id="cLider">—</strong></article><article class="metric-card"><span>Participação do líder</span><strong id="cShare">0,0%</strong></article></div>
-        <div class="grid-2"><article class="card"><div class="section-head"><div><span class="eyebrow">FATURAMENTO</span><h2>Receita por canal</h2></div></div><div id="canalReceita" class="ranking"></div></article><article class="card"><div class="section-head"><div><span class="eyebrow">PEDIDOS</span><h2>Pedidos por canal</h2></div></div><div id="canalPedidos" class="ranking"></div></article></div>
-        <div class="grid-2"><article class="card"><div class="section-head"><div><span class="eyebrow">TICKET</span><h2>Ticket médio por canal</h2></div></div><div id="canalTicket" class="ranking"></div></article><article class="card"><div class="section-head"><div><span class="eyebrow">RENTABILIDADE</span><h2>Margem % por canal</h2></div></div><div id="canalMargem" class="ranking"></div></article></div>
-      </section>
-
-      <section class="tab-panel" id="panel-comissao">
-        <div class="panel-title"><div><span class="eyebrow">REMUNERAÇÃO COMERCIAL</span><h1>Análise de comissão</h1></div></div>
-        <div class="metrics metrics-4"><article class="metric-card"><span>Comissão total</span><strong id="coTotal">R$ 0,00</strong></article><article class="metric-card"><span>Comissão / faturamento</span><strong id="coPct">0,0%</strong></article><article class="metric-card"><span>Comissão média / pedido</span><strong id="coMedio">R$ 0,00</strong></article><article class="metric-card"><span>Representantes</span><strong id="coVend">0</strong></article></div>
-        <div class="grid-2"><article class="card"><div class="section-head"><div><span class="eyebrow">REPRESENTANTES</span><h2>Comissão por vendedor</h2></div></div><div id="comissaoVendedor" class="ranking"></div></article><article class="card chart-card"><div class="section-head"><div><span class="eyebrow">EVOLUÇÃO</span><h2>Comissão por mês</h2></div></div><div id="comissaoMes" class="chart"></div></article></div>
-        <div class="grid-2"><article class="card"><div class="section-head"><div><span class="eyebrow">CLIENTES</span><h2>Comissão por cliente</h2></div></div><div id="comissaoCliente" class="ranking"></div></article><article class="card"><div class="section-head"><div><span class="eyebrow">CANAL</span><h2>Comissão por canal</h2></div></div><div id="comissaoCanal" class="ranking"></div></article></div>
-      </section>
-
-      <section class="tab-panel" id="panel-sucata">
-        <div class="panel-title"><div><span class="eyebrow">SUCATA</span><h1>Análise específica</h1></div></div>
-        <div class="metrics metrics-3"><article class="metric-card accent-gold"><span>Faturamento</span><strong id="sTotal">R$ 0,00</strong></article><article class="metric-card"><span>Pedidos</span><strong id="sPedidos">0</strong></article><article class="metric-card"><span>Ticket médio</span><strong id="sTicket">R$ 0,00</strong></article></div>
-        <div class="grid-2"><article class="card chart-card"><div class="section-head"><div><span class="eyebrow">EVOLUÇÃO</span><h2>Faturamento de sucata por mês</h2></div></div><div id="sucataMes" class="chart"></div></article><article class="card"><div class="section-head"><div><span class="eyebrow">CLIENTES</span><h2>Faturamento por cliente</h2></div></div><div id="sucataCliente" class="ranking"></div></article></div>
-      </section>
-
-      <section class="tab-panel" id="panel-vendedores">
-        <div class="panel-title"><div><span class="eyebrow">EQUIPE COMERCIAL</span><h1>Desempenho dos vendedores</h1></div><select id="sellerFilter" aria-label="Selecionar vendedor"><option value="">Todos os vendedores</option></select></div>
-        <div class="metrics metrics-4">
-          <article class="metric-card accent"><span>Faturamento</span><strong id="vRevenue">—</strong><small id="vShare">Participação no total</small></article>
-          <article class="metric-card"><span>Margem</span><strong id="vMargin">—</strong><small id="vMarginPct">Margem %</small></article>
-          <article class="metric-card"><span>Comissões</span><strong id="vCommission">—</strong><small id="vCommissionPct">Comissão % da receita</small></article>
-          <article class="metric-card"><span>Pedidos</span><strong id="vOrders">—</strong><small id="vOrdersPct">Participação nos pedidos</small></article>
-        </div>
-        <div class="grid-2"><article class="card"><div class="section-head"><h2>Ranking de faturamento · participação %</h2></div><div id="sellerRevenue" class="ranking"></div></article><article class="card"><div class="section-head"><h2>Margem % por vendedor</h2></div><div id="sellerMargin" class="ranking"></div></article></div>
-        <div class="grid-2"><article class="card"><div class="section-head"><h2>Comissão por vendedor · participação %</h2></div><div id="sellerCommission" class="ranking"></div></article><article class="card"><div class="section-head"><h2>Clientes dos vendedores · participação %</h2></div><div id="sellerClients" class="ranking"></div></article></div>
-        <article class="card"><h2>Tabela interativa de vendedores</h2><p class="table-note">Clique em uma linha para abrir os registros do vendedor.</p><div class="table-wrap"><table><thead><tr><th>Vendedor</th><th>Faturamento</th><th>% faturamento</th><th>Margem R$</th><th>Margem %</th><th>Comissão</th><th>Comissão %</th><th>Pedidos</th></tr></thead><tbody id="sellerTable"></tbody></table></div></article>
-      </section>
-
-      <section class="tab-panel" id="panel-comparativo">
-        <div class="panel-title"><div><span class="eyebrow">EVOLUÇÃO HISTÓRICA</span><h1>Comparativo entre anos</h1></div></div>
-        <div class="compare-controls"><label>Ano base <select id="compareBase"></select></label><label>Ano comparado <select id="compareTarget"></select></label><label><input type="checkbox" id="compareSameMonths" checked /> Comparar apenas meses disponíveis em ambos</label></div>
-        <p id="compareNotice" class="compare-notice"></p>
-        <div class="metrics metrics-4"><article class="metric-card"><span>Faturamento ano base</span><strong id="cmpBase">—</strong></article><article class="metric-card"><span>Faturamento ano comparado</span><strong id="cmpTarget">—</strong></article><article class="metric-card accent"><span>Variação %</span><strong id="cmpGrowth">—</strong></article><article class="metric-card"><span>Variação de margem</span><strong id="cmpMargin">—</strong><small>pontos percentuais</small></article></div>
-        <article class="card"><h2>Faturamento mensal lado a lado</h2><p class="chart-explainer">Clique em qualquer barra ou linha para abrir a análise daquele mês e ano. Variação = (ano comparado − ano base) ÷ ano base.</p><div id="compareLegend" class="compare-legend"></div><div id="compareChart" class="compare-chart"></div></article>
-        <article class="card"><h2>Comparativo anual comparado mês a mês</h2>
-<p id="compareSource" class="chart-explainer"></p>
-<details class="compare-help" open><summary>Como ler esta tabela</summary>
+<div class="app-shell">
+<header class="topbar">
+<div class="brand">
+<img alt="Condvolt" class="brand-logo" src="FavLogoCondvolt-2.jpg"/>
+<div class="brand-copy"><strong>Painel de faturamento</strong><small>Condvolt · Custos e Controladoria</small></div>
+</div>
+<div class="topbar-actions">
+<span class="status-pill" id="fileStatus" role="status">Aguardando Excel</span>
+<button aria-controls="uploadForm" aria-expanded="false" class="status-pill hidden" id="replaceExcel" type="button">Trocar planilha</button>
+<button class="status-pill hidden" id="lockAccess" type="button">Bloquear acessos</button></div>
+</header>
+<section class="import-strip">
+<form id="uploadForm">
+<label class="file-picker" for="arquivo">
+<input accept=".xlsx,.xls" id="arquivo" name="arquivo" required="" type="file"/>
+<span class="file-icon">↥</span>
+<span><strong>Importar Excel</strong><small id="fileName">.xlsx ou .xls · até 1024 MB</small></span>
+</label>
+<button id="submitBtn" type="submit">Atualizar dashboard</button>
+</form>
+<div class="message hidden" id="message"></div>
+<section id="importInspiration" class="import-inspiration hidden" aria-label="Processamento da planilha" aria-busy="false">
+<div class="import-inspiration-top"><span class="import-loading-dot" aria-hidden="true"></span><span id="importLoadingStatus" role="status" aria-live="polite">Processando sua planilha…</span><span class="import-signature">ESSÊNCIA CONDVOLT</span></div>
+<div class="import-quote-content" id="importQuoteContent" aria-live="off"><span class="import-quote-mark" aria-hidden="true">“</span><blockquote id="importQuoteText">O AMOR CONSTROI</blockquote><p class="import-quote-author" id="importQuoteAuthor">Adelaide P. de Melo</p></div>
+<div class="import-progress-track" aria-hidden="true"><span></span></div>
+</section>
+</section>
+<nav aria-label="Áreas do dashboard" class="tabs hidden" id="tabs"><div class="nav-brand"><img alt="" src="FavLogoCondvolt-2.jpg"/><span>CONDVOLT<small>Inteligência de faturamento</small></span></div>
+<span class="nav-section">PAINEL</span><button aria-label="Visão geral" class="tab active" data-tab="gerencial"><span aria-hidden="true" class="nav-icon"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewbox="0 0 24 24"><rect class="tile tile-one" x="3" y="3" width="7" height="7"/><rect class="tile tile-two" x="14" y="3" width="7" height="7"/><rect class="tile tile-three" x="3" y="14" width="7" height="7"/><rect class="tile tile-four" x="14" y="14" width="7" height="7"/></svg></span>Visão geral</button>
+<button aria-label="Frete" class="tab" data-tab="frete"><span aria-hidden="true" class="nav-icon"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewbox="0 0 24 24"><g class="truck-body"><path d="M3 7h11v10H3z M14 10h4l3 4v3h-7"/></g><g class="truck-wheel"><circle cx="7" cy="19" r="2"/><path d="M7 17v4"/></g><g class="truck-wheel"><circle cx="17" cy="19" r="2"/><path d="M17 17v4"/></g></svg></span>Frete</button>
+<button aria-label="Margem" class="tab" data-tab="margem"><span aria-hidden="true" class="nav-icon"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewbox="0 0 24 24"><path d="M4 20V12 M10 20V8 M16 20V4 M22 20H2"></path></svg></span>Margem</button>
+<button aria-label="Canais" class="tab" data-tab="canal"><span aria-hidden="true" class="nav-icon"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewbox="0 0 24 24"><path d="M12 3v6 M4 21v-6h16v6 M12 9v12 M4 15v-3h16v3"></path></svg></span>Canais</button>
+<button aria-label="Comissão" class="tab" data-tab="comissao"><span aria-hidden="true" class="nav-icon"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewbox="0 0 24 24"><g class="percent-parts"><path class="percent-slash" d="M5 19L19 5"/><circle class="percent-dot percent-dot-one" cx="7.5" cy="7.5" r="3"/><circle class="percent-dot percent-dot-two" cx="16.5" cy="16.5" r="3"/></g><g class="percent-feet" opacity="0"><path d="m7 18-2 4m12-4 2 4"/></g></svg></span>Comissão</button>
+<button aria-label="Sucata" class="tab" data-tab="sucata"><span aria-hidden="true" class="nav-icon"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewbox="0 0 24 24"><path d="M4 10a8 8 0 0 1 13-6l3 3 M20 3v4h-4 M20 14a8 8 0 0 1-13 6l-3-3 M4 21v-4h4"></path></svg></span>Sucata</button>
+<span class="nav-section">ANÁLISES</span><button aria-label="Vendedores" class="tab" data-tab="vendedores"><span aria-hidden="true" class="nav-icon"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewbox="0 0 24 24"><path d="M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M2 21v-3a7 7 0 0 1 14 0v3 M16 4a4 4 0 0 1 0 7 M19 15a5 5 0 0 1 3 6"></path></svg></span>Vendedores</button>
+<button aria-label="Comparativo anual" class="tab" data-tab="comparativo"><span aria-hidden="true" class="nav-icon"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewbox="0 0 24 24"><path d="M2 21h20"/><path class="comparison-stick stick-one" d="M5 17V9"/><path class="comparison-stick stick-two" d="M12 17V3"/><path class="comparison-stick stick-three" d="M19 17V6"/></svg></span>Comparativo anual</button>
+<button aria-label="Clientes ABC" class="tab" data-tab="abc"><span aria-hidden="true" class="nav-icon"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewbox="0 0 24 24"><path d="M4 4h16v16H4z M8 8h8 M8 12h5 M8 16h2"></path></svg></span>Clientes ABC</button><button aria-label="Produtos e famílias" class="tab" data-tab="produtos"><span aria-hidden="true" class="nav-icon"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewbox="0 0 24 24"><path d="M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10"></path></svg></span>Produtos e famílias</button><span class="nav-section">GESTÃO</span><button aria-label="Metas" class="tab" data-tab="metas"><span aria-hidden="true" class="nav-icon"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewbox="0 0 24 24"><circle cx="11" cy="13" r="9"/><circle cx="11" cy="13" r="5"/><circle cx="11" cy="13" r="1"/><path class="target-arrow" d="m11 13 11-11m-5 0h5v5"/></svg></span>Metas</button><button aria-label="Conferência" class="tab" data-tab="auditoria"><span aria-hidden="true" class="nav-icon"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewbox="0 0 24 24"><path d="M12 2l8 3v7c0 5-4 8-8 10-4-2-8-5-8-10V5z"/><path class="audit-check" pathLength="1" d="m8 12 3 3 5-6"/></svg></span>Conferência</button><button aria-label="Dados importados" class="tab" data-tab="dados"><span aria-hidden="true" class="nav-icon"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewbox="0 0 24 24"><path d="M4 3h16v18H4z M4 9h16 M4 15h16 M10 3v18"></path></svg></span>Dados importados</button>
+<div class="nav-footer">Custos &amp; Controladoria</div></nav>
+<main class="dashboard hidden" id="dashboard">
+<section class="context-row">
+<div><details class="source-details"><summary id="metaCompact">Informações da base</summary><p id="meta"></p></details></div>
+<div class="filters">
+<select aria-label="Filtrar por ano" id="filterYear"><option value="">Todos os anos</option></select>
+<select aria-label="Filtrar por mês" id="filterMonth"><option value="">Todos os meses</option></select>
+<button class="secondary-btn" id="clearFilters" type="button">Limpar filtros</button>
+</div>
+</section>
+<section class="tab-panel active" id="panel-gerencial">
+<div class="panel-title"><div><span class="eyebrow">VISÃO EXECUTIVA</span><h1>Visão geral</h1></div></div>
+<div class="metrics metrics-3">
+<article class="metric-card accent"><span>Faturamento total</span><strong id="gTotal">R$ 0,00</strong></article>
+<article class="metric-card"><span>Ticket médio</span><strong id="gTicket">R$ 0,00</strong></article>
+<article class="metric-card"><span>Pedidos</span><strong id="gPedidos">0</strong></article>
+</div>
+<div class="grid-2">
+<article class="card chart-card"><div class="section-head"><div><span class="eyebrow">EVOLUÇÃO</span><h2>Faturamento mês a mês</h2></div></div><div class="chart" id="chartGerencial"></div></article>
+<article class="card"><div class="section-head"><div><span class="eyebrow">CONCENTRAÇÃO</span><h2>Top clientes</h2></div></div><div class="ranking" id="topClientes"></div></article>
+</div>
+<div class="grid-2">
+<article class="card"><div class="section-head"><div><span class="eyebrow">GEOGRAFIA</span><h2>Faturamento por região</h2></div></div><div class="ranking" id="gerencialRegiao"></div></article>
+<article class="card"><div class="section-head"><div><span class="eyebrow">MIX</span><h2>Faturamento por canal</h2></div></div><div class="ranking" id="gerencialCanal"></div></article>
+</div>
+<article class="card">
+<div class="section-head"><div><span class="eyebrow">CLIENTES</span><h2>Ticket médio por cliente</h2></div></div>
+<label for="clientTicketSearch">Buscar cliente</label>
+<input id="clientTicketSearch" placeholder="Digite o nome do cliente" type="search"/>
+<div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Faturamento (R$)</th><th>NFs/pedidos únicos</th><th>Ticket médio (R$)</th></tr></thead><tbody id="clientTicketTable"></tbody></table></div>
+<div class="data-pagination"><button class="secondary-btn" id="clientTicketPrev" type="button">Anterior</button><span aria-live="polite" id="clientTicketPage" role="status"></span><button class="secondary-btn" id="clientTicketNext" type="button">Próxima</button></div>
+<details class="help-details"><summary>Como funciona</summary><p class="chart-explainer">Faturamento do cliente ÷ suas NFs/pedidos únicos (coluna Serial neste arquivo). Considera o período selecionado, sem sucata. Ordenado do maior para o menor ticket; clique no cliente para detalhar.</p></details></article>
+</section>
+<section class="tab-panel" id="panel-frete">
+<div class="panel-title"><div><span class="eyebrow">LOGÍSTICA</span><h1>Análise de frete</h1></div></div>
+<div class="metrics metrics-4">
+<article class="metric-card"><span>Frete total</span><strong id="fTotal">R$ 0,00</strong></article>
+<article class="metric-card"><span>Frete / faturamento</span><strong id="fPct">0,0%</strong></article>
+<article class="metric-card"><span>Frete médio / pedido</span><strong id="fMedio">R$ 0,00</strong></article>
+<article class="metric-card"><span>Pedido com maior frete</span><strong id="fMaior">R$ 0,00</strong></article>
+</div>
+<div class="grid-2"><article class="card"><div class="section-head"><div><span class="eyebrow">ESTADOS</span><h2>Frete por estado</h2></div></div><div class="ranking" id="freteEstado"></div></article><article class="card"><div class="section-head"><div><span class="eyebrow">REGIÕES</span><h2>Frete por região</h2></div></div><div class="ranking" id="freteRegiao"></div></article></div>
+<div class="grid-2"><article class="card"><div class="section-head"><div><span class="eyebrow">CLIENTES</span><h2>Clientes com maior frete</h2></div></div><div class="ranking" id="freteCliente"></div></article><article class="card"><div class="section-head"><div><span class="eyebrow">EFICIÊNCIA</span><h2>Frete % do faturamento por estado</h2></div></div><div class="ranking" id="fretePctEstado"></div></article></div>
+</section>
+<section class="tab-panel" id="panel-margem">
+<div class="panel-title"><div><span class="eyebrow">RENTABILIDADE</span><h1>Análise de margem</h1></div></div>
+<div class="metrics metrics-4">
+<article class="metric-card accent"><span>Margem</span><strong id="mValor">R$ 0,00</strong></article>
+<article class="metric-card"><span>Margem %</span><strong id="mPct">0,0%</strong></article>
+<article class="metric-card"><span id="costColumnLabel">Custo da coluna reconhecida</span><strong id="mCusto">R$ 0,00</strong></article>
+<article class="metric-card"><span>Margem por pedido</span><strong id="mPedido">R$ 0,00</strong></article>
+</div>
+<div class="grid-2"><article class="card chart-card"><div class="section-head"><div><span class="eyebrow">TENDÊNCIA</span><h2>Margem % por mês</h2></div></div><div class="chart" id="margemMes"></div></article><article class="card"><div class="section-head"><div><span class="eyebrow">CLIENTES</span><h2>Margem por cliente</h2></div></div><div class="ranking" id="margemCliente"></div></article></div>
+<div class="grid-2"><article class="card"><div class="section-head"><div><span class="eyebrow">CANAL</span><h2>Margem % por canal</h2></div></div><div class="ranking" id="margemCanal"></div></article><article class="card"><div class="section-head"><div><span class="eyebrow">ATENÇÃO</span><h2>Menores margens por cliente</h2></div></div><div class="ranking" id="margemBaixa"></div></article></div>
+</section>
+<section class="tab-panel" id="panel-canal">
+<div class="panel-title"><div><span class="eyebrow">COMERCIAL</span><h1>Desempenho por canal</h1></div></div>
+<div class="metrics metrics-3"><article class="metric-card"><span>Canais ativos</span><strong id="cQtd">0</strong></article><article class="metric-card"><span>Canal líder</span><strong id="cLider">—</strong></article><article class="metric-card"><span>Participação do líder</span><strong id="cShare">0,0%</strong></article></div>
+<div class="grid-2"><article class="card"><div class="section-head"><div><span class="eyebrow">FATURAMENTO</span><h2>Receita por canal</h2></div></div><div class="ranking" id="canalReceita"></div></article><article class="card"><div class="section-head"><div><span class="eyebrow">PEDIDOS</span><h2>Pedidos por canal</h2></div></div><div class="ranking" id="canalPedidos"></div></article></div>
+<div class="grid-2"><article class="card"><div class="section-head"><div><span class="eyebrow">TICKET</span><h2>Ticket médio por canal</h2></div></div><div class="ranking" id="canalTicket"></div></article><article class="card"><div class="section-head"><div><span class="eyebrow">RENTABILIDADE</span><h2>Margem % por canal</h2></div></div><div class="ranking" id="canalMargem"></div></article></div>
+</section>
+<section class="tab-panel" id="panel-comissao">
+<div class="panel-title"><div><span class="eyebrow">REMUNERAÇÃO COMERCIAL</span><h1>Análise de comissão</h1></div></div>
+<div class="metrics metrics-4"><article class="metric-card"><span>Comissão total</span><strong id="coTotal">R$ 0,00</strong></article><article class="metric-card"><span>Comissão / faturamento</span><strong id="coPct">0,0%</strong></article><article class="metric-card"><span>Comissão média / pedido</span><strong id="coMedio">R$ 0,00</strong></article><article class="metric-card"><span>Representantes</span><strong id="coVend">0</strong></article></div>
+<div class="grid-2"><article class="card"><div class="section-head"><div><span class="eyebrow">REPRESENTANTES</span><h2>Comissão por vendedor</h2></div></div><div class="ranking" id="comissaoVendedor"></div></article><article class="card chart-card"><div class="section-head"><div><span class="eyebrow">EVOLUÇÃO</span><h2>Comissão por mês</h2></div></div><div class="chart" id="comissaoMes"></div></article></div>
+<div class="grid-2"><article class="card"><div class="section-head"><div><span class="eyebrow">CLIENTES</span><h2>Comissão por cliente</h2></div></div><div class="ranking" id="comissaoCliente"></div></article><article class="card"><div class="section-head"><div><span class="eyebrow">CANAL</span><h2>Comissão por canal</h2></div></div><div class="ranking" id="comissaoCanal"></div></article></div>
+</section>
+<section class="tab-panel" id="panel-sucata">
+<div class="panel-title"><div><span class="eyebrow">SUCATA</span><h1>Sucata</h1></div></div>
+<div class="metrics metrics-3"><article class="metric-card accent-gold"><span>Faturamento</span><strong id="sTotal">R$ 0,00</strong></article><article class="metric-card"><span>Pedidos</span><strong id="sPedidos">0</strong></article><article class="metric-card"><span>Ticket médio</span><strong id="sTicket">R$ 0,00</strong></article></div>
+<div class="grid-2"><article class="card chart-card"><div class="section-head"><div><span class="eyebrow">EVOLUÇÃO</span><h2>Faturamento de sucata por mês</h2></div></div><div class="chart" id="sucataMes"></div></article><article class="card"><div class="section-head"><div><span class="eyebrow">CLIENTES</span><h2>Faturamento por cliente</h2></div></div><div class="ranking" id="sucataCliente"></div></article></div>
+</section>
+<section class="tab-panel" id="panel-vendedores">
+<div class="panel-title"><div><span class="eyebrow">EQUIPE COMERCIAL</span><h1>Desempenho dos vendedores</h1></div><select aria-label="Selecionar vendedor" id="sellerFilter"><option value="">Todos os vendedores</option></select></div>
+<div class="metrics metrics-4">
+<article class="metric-card accent"><span>Faturamento</span><strong id="vRevenue">—</strong><small id="vShare">Participação no total</small></article>
+<article class="metric-card"><span>Margem</span><strong id="vMargin">—</strong><small id="vMarginPct">Margem %</small></article>
+<article class="metric-card"><span>Comissões</span><strong id="vCommission">—</strong><small id="vCommissionPct">Comissão % da receita</small></article>
+<article class="metric-card"><span>Pedidos</span><strong id="vOrders">—</strong><small id="vOrdersPct">Participação nos pedidos</small></article>
+</div>
+<div class="grid-2"><article class="card"><div class="section-head"><h2>Ranking de faturamento · participação %</h2></div><div class="ranking" id="sellerRevenue"></div></article><article class="card"><div class="section-head"><h2>Margem % por vendedor</h2></div><div class="ranking" id="sellerMargin"></div></article></div>
+<div class="grid-2"><article class="card"><div class="section-head"><h2>Comissão por vendedor · participação %</h2></div><div class="ranking" id="sellerCommission"></div></article><article class="card"><div class="section-head"><h2>Clientes dos vendedores · participação %</h2></div><div class="ranking" id="sellerClients"></div></article></div>
+<article class="card"><h2>Tabela interativa de vendedores</h2><p class="table-note">Clique em uma linha para abrir os registros do vendedor.</p><div class="table-wrap"><table><thead><tr><th>Vendedor</th><th>Faturamento</th><th>% faturamento</th><th>Margem R$</th><th>Margem %</th><th>Comissão</th><th>Comissão %</th><th>Pedidos</th></tr></thead><tbody id="sellerTable"></tbody></table></div></article>
+</section>
+<section class="tab-panel" id="panel-comparativo">
+<div class="panel-title"><div><span class="eyebrow">EVOLUÇÃO HISTÓRICA</span><h1>Comparativo entre anos</h1></div></div>
+<div class="compare-controls"><label>Ano base <select id="compareBase"></select></label><label>Ano comparado <select id="compareTarget"></select></label><label><input checked="" id="compareSameMonths" type="checkbox"/> Comparar apenas meses disponíveis em ambos</label></div>
+<p class="compare-notice" id="compareNotice"></p>
+<div class="metrics metrics-4"><article class="metric-card"><span>Faturamento ano base</span><strong id="cmpBase">—</strong></article><article class="metric-card"><span>Faturamento ano comparado</span><strong id="cmpTarget">—</strong></article><article class="metric-card accent"><span>Variação %</span><strong id="cmpGrowth">—</strong></article><article class="metric-card"><span>Variação de margem</span><strong id="cmpMargin">—</strong><small>pontos percentuais</small></article></div>
+<article class="card"><h2>Faturamento mensal lado a lado</h2><div class="compare-legend" id="compareLegend"></div><div class="compare-chart" id="compareChart"></div><details class="help-details"><summary>Como funciona</summary><p class="chart-explainer">Clique em qualquer barra ou linha para abrir a análise daquele mês e ano. Variação = (ano comparado − ano base) ÷ ano base.</p></details></article>
+<article class="card"><h2>Comparativo anual comparado mês a mês</h2>
+<details class="help-details"><summary>Fonte e critérios de cálculo</summary><p class="chart-explainer" id="compareSource"></p></details>
+<details class="compare-help"><summary>Como ler esta tabela</summary>
 <ul><li><strong>Ano base:</strong> referência escolhida no primeiro seletor. Ano comparado: período escolhido no segundo.</li>
 <li><strong>Variação R$:</strong> faturamento do ano comparado menos faturamento do ano base, no mesmo mês.</li>
 <li><strong>Variação %:</strong> diferença em reais dividida pelo valor absoluto do faturamento do ano base × 100. Exemplo: de R$ 100 para R$ 120 = +20%.</li>
@@ -155,32 +147,37 @@
 <li><strong>Variação da margem em p.p.:</strong> margem % comparada menos margem % base. De 20% para 25% = +5 pontos percentuais.</li>
 <li><strong>Sem dados:</strong> não há registros daquele mês. O travessão (—) indica cálculo indisponível; variação % com base zero não é calculada.</li>
 <li><strong>Meses em comum:</strong> quando marcado, só compara os meses com registros nos dois anos. Verde representa o ano base; dourado, o ano comparado.</li>
-<li><strong>Detalhamento:</strong> clique na linha para abrir o ano comparado quando disponível. Para escolher o outro ano, clique na barra correspondente do gráfico.</li></ul></details><p class="chart-explainer">Valores em R$; variação percentual em relação ao ano base; margem % = margem em R$ ÷ faturamento. Clique em uma linha para investigar os registros.</p><div class="table-wrap"><table><thead><tr><th>Mês</th><th id="compareHeadBase">Faturamento ano base (R$)</th><th id="compareHeadTarget">Faturamento ano comparado (R$)</th><th>Variação R$</th><th>Variação %</th><th id="compareHeadMarginBase">Margem ano base (%)</th><th id="compareHeadMarginTarget">Margem ano comparado (%)</th><th>Variação da margem (p.p.)</th></tr></thead><tbody id="compareTable"></tbody></table></div></article>
-      </section>
-
-<section class="tab-panel" id="panel-abc"><div class="panel-title"><h1>Clientes: curva ABC e evolução das compras</h1></div><div class="metrics metrics-4"><article class="metric-card"><span>Concentração nos 5 maiores</span><strong id="abcTop5">—</strong></article><article class="metric-card"><span>Concentração nos 10 maiores</span><strong id="abcTop10">—</strong></article><article class="metric-card"><span>Clientes A</span><strong id="abcA">—</strong></article><article class="metric-card"><span>Clientes sem compra no recorte</span><strong id="abcLost">—</strong></article></div><article class="card"><h2>Curva ABC por faturamento</h2><p>Classificação automática do período: A concentra aproximadamente os primeiros 80% da receita positiva; B, os próximos 15%; C, o restante. O cliente que ultrapassa o limite permanece na classe que começou. Clientes com faturamento zero ou negativo ficam sem classe. Isso é diferente da família dos produtos.</p><p id="abcNotice" role="status"></p><p id="abcClasses"></p><div class="analysis-controls"><label>Buscar cliente <input id="abcSearch" type="search"></label><label>Classe <select id="abcClass"><option value="">Todas</option><option>A</option><option>B</option><option>C</option><option>Sem classe</option></select></label><label>Situação <select id="abcStatus"><option value="">Todas</option><option>Reduziu compras</option><option>Sem compra no recorte</option><option>Cresceu</option><option>Sem compra na base</option><option>Estável</option></select></label><button id="abcExport" type="button">Exportar CSV</button></div></article><article class="card"><div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Classe ABC</th><th>Faturamento atual</th><th>% receita positiva</th><th>% acumulado</th><th>Documentos</th><th>Ticket atual</th><th>Faturamento base</th><th>Variação R$</th><th>Variação %</th><th>Ticket base</th><th>Variação ticket %</th><th>Situação</th></tr></thead><tbody id="abcTable"></tbody></table></div></article><div class="data-pagination"><button id="abcPrev">Anterior</button><span id="abcPage"></span><button id="abcNext">Próxima</button></div><p class="chart-explainer">A comparação usa o mesmo recorte do ano anterior e exige todos os meses correspondentes disponíveis. Sem compra no recorte não significa cliente perdido definitivamente. Clique em um cliente para detalhar suas vendas atuais.</p></section><section class="tab-panel" id="panel-produtos"><div class="panel-title"><h1>Desempenho de produtos e famílias</h1></div><article class="card"><p>Faturamento e margem dos produtos ou famílias, sem sucata. A família vem da coluna Familia do Excel; não é a curva ABC dos clientes. A margem segue a coluna Margem R$.</p><div class="analysis-controls"><label>Agrupar por <select id="productGroup"><option value="produto">Produto</option><option value="familia">Família</option></select></label><label>Ordenar por <select id="productOrder"><option value="revenue">Maior faturamento</option><option value="margin">Maior margem R$</option><option value="rate">Maior margem %</option><option value="low">Menor margem %</option></select></label><label>Pesquisar <input id="productSearch" type="search"></label></div><p id="productNotice"></p></article><article class="card"><div class="table-wrap"><table><thead><tr><th>Produto / família</th><th>Faturamento</th><th>% faturamento</th><th>Margem R$</th><th>Margem %</th><th>Documentos</th></tr></thead><tbody id="productTable"></tbody></table></div></article><div class="data-pagination"><button id="productPrev">Anterior</button><span id="productPage"></span><button id="productNext">Próxima</button></div></section><section class="tab-panel" id="panel-metas"><div class="panel-title"><h1>Metas de faturamento</h1></div><article class="card"><h2>Meta mensal de faturamento</h2><p>Preencha uma meta aprovada pela empresa. As metas são guardadas somente neste navegador, neste endereço. Use Exportar para levar a configuração a outra máquina; o arquivo contém apenas metas.</p><form id="goalForm" class="analysis-controls"><label>Mês da meta <input id="goalMonth" type="month" required></label><label>Meta em R$ <input id="goalAmount" type="number" min="0.01" step="0.01" required></label><button type="submit">Salvar meta</button><button id="goalDelete" type="button">Remover meta do mês</button></form><div class="analysis-controls"><button id="goalExport" type="button">Exportar metas</button><label>Importar metas <input id="goalImport" type="file" accept=".json,application/json"></label></div><p id="goalMessage" role="status"></p></article><div class="metrics metrics-4"><article class="metric-card"><span>Meta do mês selecionado</span><strong id="goalValue">—</strong></article><article class="metric-card"><span>Faturamento realizado</span><strong id="goalActual">—</strong></article><article class="metric-card"><span>Meta atingida</span><strong id="goalReached">—</strong></article><article class="metric-card"><span>Falta para atingir</span><strong id="goalGap">—</strong></article></div><p id="goalNotice" class="chart-explainer"></p></section><section class="tab-panel" id="panel-auditoria"><div class="panel-title"><h1>Conferência da importação</h1></div><div class="metrics metrics-4"><article class="metric-card"><span>Receita com sucata</span><strong id="auditAll">—</strong></article><article class="metric-card"><span>Receita de sucata</span><strong id="auditScrap">—</strong></article><article class="metric-card"><span>Receita comercial sem sucata</span><strong id="auditCommercial">—</strong></article><article class="metric-card"><span>Diferença da conciliação</span><strong id="auditDiff">—</strong></article></div><article class="card"><h2>Conferência do período selecionado</h2><p id="auditSource"></p><p>Receita com sucata − receita de sucata = receita comercial. Diferença zero confirma essa separação; a conferência com o Excel deve usar a mesma coluna e filtros.</p></article><article class="card"><div class="table-wrap"><table><thead><tr><th>Verificação</th><th>Quantidade</th><th>Como interpretar</th></tr></thead><tbody id="auditTable"></tbody></table></div></article></section>      <section class="tab-panel" id="panel-dados">
-        <div class="panel-title"><div><span class="eyebrow">AUDITORIA</span><h1>Dados importados</h1></div><input id="search" type="search" placeholder="Buscar na tabela..." /></div>
-        <article class="card table-card"><div class="table-wrap"><table><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table></div><div class="data-pagination table-note" aria-label="Paginação dos registros">
-          <button id="dataPrev" type="button" class="secondary-btn" disabled>Anterior</button>
-          <span id="dataPageInfo" aria-live="polite"></span>
-          <button id="dataNext" type="button" class="secondary-btn" disabled>Próxima</button>
-        </div></article>
-      </section>
-    </main>
-  </div>
-  <main id="drillPage" class="drill-page hidden">
-    <div class="drill-top"><button id="drillBack" class="drill-button">← Voltar ao dashboard</button><span id="drillFilterNote"></span></div>
-    <div class="drill-heading"><span class="eyebrow">CONDVOLT · ANÁLISE DETALHADA</span><h1 id="drillTitle">Análise</h1><p id="drillSubtitle"></p></div>
-    <div class="drill-kpis">
-      <article><span>Faturamento</span><strong data-drill-kpi></strong></article><article><span>Clientes</span><strong data-drill-kpi></strong></article>
-      <article><span>NFs/pedidos únicos</span><strong data-drill-kpi></strong></article><article><span>Frete</span><strong data-drill-kpi></strong></article>
-      <article><span>Margem R$</span><strong data-drill-kpi></strong></article><article><span>Comissão</span><strong data-drill-kpi></strong></article>
-    </div>
-    <div class="drill-controls"><label>Classificar rankings por <select id="drillMetric"><option value="__faturamento">Faturamento</option><option value="__margemValor">Margem</option><option value="__frete">Frete</option><option value="__comissaoValor">Comissão</option></select></label><input id="drillSearch" type="search" placeholder="Pesquisar cliente, item, NF, vendedor..."/><button id="drillExport" class="drill-button">Exportar CSV</button></div>
-    <div class="drill-grids"><article class="card"><h2>Top clientes</h2><div id="drillClients"></div></article><article class="card"><h2>Top produtos</h2><div id="drillProducts"></div></article><article class="card"><h2>Vendedores</h2><div id="drillSellers"></div></article><article class="card"><h2>Canais</h2><div id="drillChannels"></div></article></div>
-    <article class="card"><h2>Registros da seleção</h2><p class="drill-note">Exibindo 100 registros por página; rankings e totais consideram todas as linhas filtradas.</p><div class="table-wrap"><table><thead id="drillHead"></thead><tbody id="drillBody"></tbody></table></div><div class="drill-pagination"><button id="drillPrev" class="drill-button">Anterior</button><span id="drillPageInfo"></span><button id="drillNext" class="drill-button">Próxima</button></div></article>
-  </main>
-  <script src="app.js?v=20261124-analitico"></script>
-<script src="analytics.js?v=20261124-analitico"></script>
-</body>
+<li><strong>Detalhamento:</strong> clique na linha para abrir o ano comparado quando disponível. Para escolher o outro ano, clique na barra correspondente do gráfico.</li></ul></details><div class="table-wrap"><table><thead><tr><th>Mês</th><th id="compareHeadBase">Faturamento ano base (R$)</th><th id="compareHeadTarget">Faturamento ano comparado (R$)</th><th>Variação R$</th><th>Variação %</th><th id="compareHeadMarginBase">Margem ano base (%)</th><th id="compareHeadMarginTarget">Margem ano comparado (%)</th><th>Variação da margem (p.p.)</th></tr></thead><tbody id="compareTable"></tbody></table></div><details class="help-details"><summary>Como funciona</summary><p class="chart-explainer">Valores em R$; variação percentual em relação ao ano base; margem % = margem em R$ ÷ faturamento. Clique em uma linha para investigar os registros.</p></details></article>
+</section>
+<section class="tab-panel" id="panel-abc"><div class="panel-title"><h1>Clientes ABC</h1></div><div class="metrics metrics-4"><article class="metric-card"><span>Concentração nos 5 maiores</span><strong id="abcTop5">—</strong></article><article class="metric-card"><span>Concentração nos 10 maiores</span><strong id="abcTop10">—</strong></article><article class="metric-card"><span>Clientes A</span><strong id="abcA">—</strong></article><article class="metric-card"><span>Clientes sem compra no recorte</span><strong id="abcLost">—</strong></article></div><article class="card"><h2>Curva ABC por faturamento</h2><div class="abc-thresholds"><span><b>A</b> Acumulado ≤ 80%</span><span><b>B</b> 80% &lt; acumulado ≤ 95%</span><span><b>C</b> Acumulado &gt; 95%</span></div><p id="abcNotice" role="status"></p><p id="abcClasses"></p><div class="analysis-controls"><label>Buscar cliente <input id="abcSearch" type="search"/></label><label>Classe <select id="abcClass"><option value="">Todas</option><option>A</option><option>B</option><option>C</option><option>Sem classe</option></select></label><label>Situação <select id="abcStatus"><option value="">Todas</option><option>Reduziu compras</option><option>Sem compra no recorte</option><option>Cresceu</option><option>Sem compra na base</option><option>Estável</option></select></label><button id="abcExport" type="button">Exportar CSV</button></div><details class="help-details"><summary>Como funciona</summary><p>Classificação automática do período: A: participação acumulada até 80%; B: acima de 80% até 95%; C: acima de 95%. O acumulado inclui o próprio cliente, sem arredondamento para definir a classe. Clientes com faturamento zero ou negativo ficam sem classe. Isso é diferente da família dos produtos.</p></details></article><article class="card"><div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Classe ABC</th><th>Faturamento atual</th><th>% receita positiva</th><th>% acumulado</th><th>Documentos</th><th>Ticket atual</th><th>Faturamento base</th><th>Variação R$</th><th>Variação %</th><th>Ticket base</th><th>Variação ticket %</th><th>Situação</th></tr></thead><tbody id="abcTable"></tbody></table></div></article><div class="data-pagination"><button id="abcPrev">Anterior</button><span id="abcPage"></span><button id="abcNext">Próxima</button></div><p class="chart-explainer">A comparação usa o mesmo recorte do ano anterior e exige todos os meses correspondentes disponíveis. Sem compra no recorte não significa cliente perdido definitivamente. Clique em um cliente para detalhar suas vendas atuais.</p></section><section class="tab-panel" id="panel-produtos"><div class="panel-title"><h1>Produtos e famílias</h1></div><article class="card"><div class="analysis-controls"><label>Agrupar por <select id="productGroup"><option value="produto">Produto</option><option value="familia">Família</option></select></label><label>Ordenar por <select id="productOrder"><option value="revenue">Maior faturamento</option><option value="margin">Maior margem R$</option><option value="rate">Maior margem %</option><option value="low">Menor margem %</option></select></label><label>Pesquisar <input id="productSearch" type="search"/></label></div><p id="productNotice"></p><details class="help-details"><summary>Como funciona</summary><p>Faturamento e margem dos produtos ou famílias, sem sucata. A família vem da coluna Familia do Excel; não é a curva ABC dos clientes. A margem segue a coluna Margem R$.</p></details></article><article class="card"><div class="table-wrap"><table><thead><tr><th>Produto / família</th><th>Faturamento</th><th>% faturamento</th><th>Margem R$</th><th>Margem %</th><th>Documentos</th></tr></thead><tbody id="productTable"></tbody></table></div></article><div class="data-pagination"><button id="productPrev">Anterior</button><span id="productPage"></span><button id="productNext">Próxima</button></div></section><section class="tab-panel" id="panel-metas"><div class="panel-title"><div><span class="eyebrow">PLANEJAMENTO</span><h1>Metas de faturamento</h1><p class="panel-subtitle">Defina uma meta. Acompanhe o resultado do mesmo mês.</p></div></div>
+<div class="goal-layout"><article class="card goal-editor"><div class="section-head"><h2>Configurar meta</h2><span class="mini-badge">Mensal</span></div>
+<form id="goalForm" novalidate=""><label for="goalMonth">Mês de referência</label><input id="goalMonth" required="" type="month"/><label for="goalAmount">Meta de faturamento</label><div class="currency-input"><span>R$</span><input aria-describedby="goalAmountHelp" autocomplete="off" id="goalAmount" inputmode="decimal" placeholder="Ex.: 15.000.000,00" required="" type="text"/></div><small id="goalAmountHelp">Digite o valor aprovado para o mês.</small><div class="goal-form-actions"><button class="primary-button" type="submit">Salvar meta</button><button class="text-button" id="goalDelete" type="button">Remover</button></div></form><p aria-live="polite" id="goalMessage" role="status"></p>
+<details class="help-details"><summary>Armazenamento e cópia das metas</summary><p>As metas ficam salvas neste navegador e endereço. Exporte uma cópia para usar em outro computador. Elas não são compartilhadas automaticamente pelo servidor.</p><div class="goal-transfer"><button class="secondary-btn" id="goalExport" type="button">Exportar metas</button><button class="secondary-btn" id="goalImportTrigger" type="button">Importar metas</button><input accept=".json,application/json" hidden="" id="goalImport" type="file"/><span class="muted-text" id="goalImportName">Arquivo JSON de metas</span></div></details></article>
+<div class="goal-summary"><div class="goal-period"><span class="eyebrow">ACOMPANHAMENTO</span><strong id="goalPeriodLabel">Selecione um mês</strong></div><div class="metrics metrics-2"><article class="metric-card"><span>Meta do mês</span><strong id="goalValue">—</strong></article><article class="metric-card accent"><span>Faturamento realizado</span><strong id="goalActual">—</strong></article><article class="metric-card"><span>Meta atingida</span><strong id="goalReached">—</strong></article><article class="metric-card"><span>Falta para atingir</span><strong id="goalGap">—</strong></article></div><div aria-label="Meta atingida" aria-valuemax="100" aria-valuemin="0" class="goal-progress" role="progressbar"><span id="goalProgressFill"></span></div><p class="chart-explainer" id="goalNotice" role="status"></p></div></div>
+<article class="card goal-saved"><div class="section-head"><h2>Metas cadastradas</h2><span class="muted-text">Clique no mês para editar</span></div><div class="table-wrap"><table><thead><tr><th>Mês</th><th>Meta</th><th>Realizado</th><th>Atingimento</th></tr></thead><tbody id="goalTable"></tbody></table></div></article></section><section class="tab-panel" id="panel-auditoria"><div class="panel-title"><h1>Conferência</h1></div><div class="metrics metrics-4"><article class="metric-card"><span>Receita com sucata</span><strong id="auditAll">—</strong></article><article class="metric-card"><span>Receita de sucata</span><strong id="auditScrap">—</strong></article><article class="metric-card"><span>Receita comercial sem sucata</span><strong id="auditCommercial">—</strong></article><article class="metric-card"><span>Diferença da conciliação</span><strong id="auditDiff">—</strong></article></div><article class="card"><h2>Conferência do período selecionado</h2><details class="help-details"><summary>Fonte e critérios de cálculo</summary><p id="auditSource"></p></details><details class="help-details"><summary>Como funciona</summary><p>Receita com sucata − receita de sucata = receita comercial. Diferença zero confirma essa separação; a conferência com o Excel deve usar a mesma coluna e filtros.</p></details></article><article class="card"><div class="table-wrap"><table><thead><tr><th>Verificação</th><th>Quantidade</th><th>Como interpretar</th></tr></thead><tbody id="auditTable"></tbody></table></div></article></section> <section class="tab-panel" id="panel-dados">
+<div class="panel-title"><div><span class="eyebrow">AUDITORIA</span><h1>Dados importados</h1></div><input id="search" placeholder="Buscar na tabela..." type="search"/></div>
+<article class="card table-card"><div class="table-wrap"><table><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table></div><div aria-label="Paginação dos registros" class="data-pagination table-note">
+<button class="secondary-btn" disabled="" id="dataPrev" type="button">Anterior</button>
+<span aria-live="polite" id="dataPageInfo"></span>
+<button class="secondary-btn" disabled="" id="dataNext" type="button">Próxima</button>
+</div></article>
+</section>
+</main>
+</div>
+<main class="drill-page hidden" id="drillPage">
+<div class="drill-top"><button class="drill-button" id="drillBack">← Voltar ao dashboard</button><span id="drillFilterNote"></span></div>
+<div class="drill-heading"><span class="eyebrow">CONDVOLT · ANÁLISE DETALHADA</span><h1 id="drillTitle">Análise</h1><p id="drillSubtitle"></p></div>
+<div class="drill-kpis">
+<article><span>Faturamento</span><strong data-drill-kpi=""></strong></article><article><span>Clientes</span><strong data-drill-kpi=""></strong></article>
+<article><span>NFs/pedidos únicos</span><strong data-drill-kpi=""></strong></article><article><span>Frete</span><strong data-drill-kpi=""></strong></article>
+<article><span>Margem R$</span><strong data-drill-kpi=""></strong></article><article><span>Comissão</span><strong data-drill-kpi=""></strong></article>
+</div>
+<div class="drill-controls"><label>Classificar rankings por <select id="drillMetric"><option value="__faturamento">Faturamento</option><option value="__margemValor">Margem</option><option value="__frete">Frete</option><option value="__comissaoValor">Comissão</option></select></label><input id="drillSearch" placeholder="Pesquisar cliente, item, NF, vendedor..." type="search"/><button class="drill-button" id="drillExport">Exportar CSV</button></div>
+<div class="drill-grids"><article class="card"><h2>Top clientes</h2><div id="drillClients"></div></article><article class="card"><h2>Top produtos</h2><div id="drillProducts"></div></article><article class="card"><h2>Vendedores</h2><div id="drillSellers"></div></article><article class="card"><h2>Canais</h2><div id="drillChannels"></div></article></div>
+<article class="card"><h2>Registros da seleção</h2><p class="drill-note">Exibindo 100 registros por página; rankings e totais consideram todas as linhas filtradas.</p><div class="table-wrap"><table><thead id="drillHead"></thead><tbody id="drillBody"></tbody></table></div><div class="drill-pagination"><button class="drill-button" id="drillPrev">Anterior</button><span id="drillPageInfo"></span><button class="drill-button" id="drillNext">Próxima</button></div></article>
+</main>
+<dialog aria-labelledby="accessTitle" class="access-dialog" id="accessDialog"><form id="accessForm"><div aria-hidden="true" class="access-symbol">◎</div><span class="eyebrow">ACESSO RESTRITO</span><h2 id="accessTitle">Acessar <span id="accessArea"></span></h2><p>Digite sua senha. O acesso fica liberado nesta aba até você fechá-la ou bloquear os acessos.</p><label for="accessPassword">Senha de acesso</label><input autocomplete="current-password" id="accessPassword" required="" type="password"/><div class="goal-form-actions"><button class="primary-button" type="submit">Entrar</button><button class="text-button" id="accessCancel" type="button">Cancelar</button></div></form></dialog>
+<script src="app.js?v=20261203-suave"></script>
+<script src="analytics.js?v=20261203-suave"></script>
+<script src="layout.js?v=20261203-suave"></script><script src="animations.js?v=20261203-suave"></script><script src="import-quotes.js?v=20261203-suave"></script></body>
 </html>

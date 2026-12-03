@@ -1,0 +1,29 @@
+CONDVOLT — AJUSTES DE LEITURA
+
+1. Os valores dos cartões continuam completos, incluindo os centavos.
+   layout.js adapta a fonte ao espaço disponível, inclusive ao mudar de aba
+   ou redimensionar a janela. Não altera valores nem cálculos.
+2. O título do cartão agora é Margem.
+3. O cabeçalho voltou ao verde Condvolt.
+4. O gráfico comparativo ganhou escala, linhas-guia, rótulos nas barras e
+   variação mensal. Os valores exatos com centavos estão no título das barras
+   e na tabela mês a mês. Rótulos compactos do gráfico não alteram os valores.
+5. Curva ABC: usa o percentual acumulado incluindo o próprio cliente.
+   A: até 80%; B: acima de 80% até 95%; C: acima de 95%.
+   Clientes com receita zero/negativa ficam sem classe.
+   O cliente que ultrapassa 80% passa para B; se ultrapassar 95%, fica em C.
+   Não há divisão do faturamento do mesmo cliente entre classes.
+
+ATUALIZAR
+Substitua a pasta public do projeto atual pela pasta public deste ZIP.
+Ela contém index.html, app.js, analytics.js, style.css e o NOVO layout.js,
+além das imagens. Não deixe layout.js fora de public.
+Pare o servidor com Ctrl+C antes de copiar; depois execute npm start na pasta
+condvolt-drilldown. Abra http://localhost:3010 e use Ctrl+F5.
+Para publicar no GitHub, atualize os mesmos caminhos e aguarde o deploy Live.
+Não é preciso mudar variáveis de senha nem instalar novas dependências.
+As metas locais e liberações por sessão da versão Pro continuam incluídas.
+
+Testes funcionais locais: 22 meses de faturamento, ticket de clientes,
+comparativo, curva ABC revisada, metas e autorizações. A conferência visual
+final deve ser feita no navegador do usuário.

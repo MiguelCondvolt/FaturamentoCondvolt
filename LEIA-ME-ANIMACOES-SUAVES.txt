@@ -1,0 +1,17 @@
+ANIMAÇÕES MAIS LENTAS E COM PERCURSO MAIOR
+
+Comissão: aproximadamente 4,2 segundos e até 110 pixels de percurso.
+Frete: aproximadamente 4 segundos e até 99 pixels de percurso.
+Os demais efeitos ficaram aproximadamente 2,5 vezes mais lentos.
+A flecha do alvo também começa de mais longe; os pequenos saltos foram ampliados.
+O percurso se adapta à largura do botão, para não escapar em telas estreitas.
+As abas abrem normalmente durante o efeito. Cliques repetidos reiniciam a animação.
+Reduzir movimentos continua desativando todos os efeitos.
+Frases de carregamento, limite de upload e dados financeiros permanecem iguais.
+
+ATUALIZAR
+Na pasta public do seu projeto, substitua index.html e animations.js pelos deste ZIP.
+Também pode copiar a pasta public completa. Depois use Ctrl+F5 no navegador.
+Não precisa instalar dependências ou mudar senhas.
+Teste funcional: duração ampliada, distância ampliada, 13 ícones,
+reinício/cancelamento, navegação livre e redução de movimento.

@@ -1,0 +1,33 @@
+CONDVOLT — ÍCONES ANIMADOS
+
+Os ícones do menu fazem um movimento curto ao clicar:
+• Comissão: o símbolo % se separa, ganha perninhas e dá uma corridinha.
+• Frete: o caminhão anda, com movimento nas rodas.
+• Metas: a flecha chega ao alvo.
+• Comparativo: as barras sobem e descem.
+• Conferência: o visto é desenhado.
+• Demais abas: movimentos discretos próprios.
+
+As animações duram entre cerca de 1 e 4,2 segundos, não são contínuas, não atrasam as abas
+e não alteram valores ou senhas. Também funcionam com o clique nativo por teclado
+e toque. Cliques repetidos reiniciam o efeito, sem acumular animações.
+A preferência de acessibilidade Reduzir movimentos desativa os efeitos.
+Se o navegador não suporta Web Animations, os ícones continuam estáticos.
+
+ATUALIZAR A VERSÃO ANTERIOR
+Copie estes arquivos para public no seu projeto:
+index.html (substituir)
+style.css (substituir)
+animations.js (NOVO)
+Também pode substituir toda a pasta public pela deste ZIP.
+Com o servidor rodando, use Ctrl+F5 no navegador. Não precisa npm ci novamente.
+No GitHub, atualize esses mesmos caminhos e aguarde o deploy ficar Live.
+O ZIP inclui o projeto completo, com o limite de upload de 1 GB da versão anterior.
+Não há dependências ou variáveis novas.
+
+VALIDAÇÃO
+Teste funcional com DOM e Web Animations simulados: todos os 13 ícones,
+navegação sem bloqueio, movimentos restritos aos ícones, reinício por clique,
+redução de movimentos e limpeza ao sair. app.js, analytics.js e layout.js
+permanecem idênticos aos da versão anterior; cálculos e autorizações preservados.
+Não foi possível conferir a animação em navegador gráfico neste ambiente.

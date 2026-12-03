@@ -1,0 +1,34 @@
+FRASES DURANTE A IMPORTAÇÃO
+
+O painel verde aparece após confirmar arquivo e senha, durante o envio,
+leitura e gravação. Mostra o progresso real já informado pelo sistema.
+A cada 6,5 segundos, alterna suavemente entre:
+
+O AMOR CONSTROI
+Adelaide P. de Melo
+
+A vida é para celebrar faça chuva ou faça sol
+Aires Inácio de Melo
+
+Os textos e autores foram mantidos como fornecidos.
+A troca de frases não acrescenta atraso à importação. Se a planilha terminar
+rapidamente, pode aparecer somente a primeira frase. Ao terminar, dar erro
+ou cancelar a substituição de períodos, o painel sai e os temporizadores param.
+As frases não são anunciadas repetidamente pelo leitor de tela; o andamento
+permanece em uma região de status própria. Reduzir movimentos desativa a transição.
+
+ATUALIZAR A VERSÃO ANIMADA
+Copie estes quatro arquivos para a pasta public do seu projeto:
+index.html
+style.css
+app.js
+import-quotes.js (NOVO)
+Também pode usar a pasta public completa deste ZIP, preservando todos os scripts.
+Depois use Ctrl+F5 no navegador. Não precisa instalar dependências novamente.
+Para o Render, publique os arquivos nos mesmos caminhos e aguarde o deploy.
+
+O ZIP inclui o projeto completo, com animações de menu, metas, senhas por sessão,
+correções de faturamento e limite configurável de upload de 1 GB.
+Testes funcionais locais com DOM simulado: frases/autores, alternância,
+redução de movimento, limpeza dos temporizadores e saída após sucesso, erro
+ou cancelamento de substituição. Confira a aparência no seu navegador.

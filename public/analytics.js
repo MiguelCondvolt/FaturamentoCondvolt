@@ -22,8 +22,9 @@
     const positive=items.filter(i=>i.revenue>0).sort((a,b)=>b.revenue-a.revenue||a.name.localeCompare(b.name));
     const total=positive.reduce((s,i)=>s+i.revenue,0); let cumulative=0;
     for (const item of positive) {
-      item.class=cumulative < total*.8 ? 'A' : cumulative < total*.95 ? 'B' : 'C';
       item.share=100*item.revenue/total; cumulative+=item.revenue; item.cumulative=100*cumulative/total;
+      const tolerance=Number.EPSILON*Math.max(1,total)*16;
+      item.class=cumulative <= total*.8+tolerance ? 'A' : cumulative <= total*.95+tolerance ? 'B' : 'C';
     }
     for (const item of items.filter(i=>i.revenue<=0)) {item.class='Sem classe';item.share=null;item.cumulative=null;}
     return [...positive,...items.filter(i=>i.revenue<=0).sort((a,b)=>b.revenue-a.revenue)];
@@ -109,17 +110,55 @@
   try{goals=JSON.parse(localStorage.getItem(goalKey)||'{}');if(!goals||typeof goals!=='object'||Array.isArray(goals))goals={};}catch{storageError='Não foi possível ler as metas deste navegador.';}
   function validGoals(data){return data&&typeof data==='object'&&!Array.isArray(data)&&Object.keys(data).length<=1200&&Object.entries(data).every(([k,v])=>/^\d{4}-(0[1-9]|1[0-2])$/.test(k)&&typeof v==='number'&&Number.isFinite(v)&&v>0);}
   if(!validGoals(goals))goals={};
-  function saveGoals(){try{localStorage.setItem(goalKey,JSON.stringify(goals));el('goalMessage').textContent='Metas salvas neste navegador.';}catch{el('goalMessage').textContent='Não foi possível salvar. Exporte as metas para não perder a configuração.';}renderGoal();}
+  const goalMoneyInput = value => new Intl.NumberFormat('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2}).format(value);
+  function parseGoal(value) {
+    let text=String(value).trim().replace(/R\$/gi,'').replace(/\s/g,'');
+    if(!text || !/^[0-9.,]+$/.test(text)) return NaN;
+    if(text.includes(',')) {
+      if(!/^\d+(?:\.\d{3})*(?:,\d{1,2})?$/.test(text) && !/^\d+(?:,\d{1,2})?$/.test(text)) return NaN;
+      text=text.replace(/\./g,'').replace(',','.');
+    } else if(/^\d{1,3}(?:\.\d{3})+$/.test(text)) text=text.replace(/\./g,'');
+    else if(!/^\d+(?:\.\d{1,2})?$/.test(text)) return NaN;
+    return Number(text);
+  }
+  function goalActual(period) {
+    if(!dataset || !/^\d{4}-(0[1-9]|1[0-2])$/.test(period))return null;
+    if(historyEnabled){
+      const stored=historyMonths.find(item=>item.periodo===period);
+      return stored && stored.indicadores.registros>0 ? Number(stored.indicadores.faturamento) : null;
+    }
+    const monthRows=currentRows.filter(row=>row.__data?.slice(0,7)===period);
+    return monthRows.length ? sum(monthRows.filter(row=>!row.__sucata),'__faturamento') : null;
+  }
+  function saveGoals(){
+    storageError='';
+    try{localStorage.setItem(goalKey,JSON.stringify(goals));el('goalMessage').textContent='Meta salva neste navegador.';el('goalMessage').className='inline-status success';}
+    catch{el('goalMessage').textContent='Não foi possível gravar neste navegador. Exporte uma cópia para não perder as metas.';el('goalMessage').className='inline-status error';}
+    renderGoal();
+  }
+  function selectGoal(period){
+    el('goalMonth').value=period;
+    el('goalAmount').value=goals[period]?goalMoneyInput(goals[period]):'';
+    renderGoal();
+  }
   function renderGoal(){
-    if(!dataset)return;
-    const period=el('goalMonth').value;const year=filterYear.value,month=filterMonth.value;
-    const selected=year&&month?`${year}-${month}`:null;
-    // A saved monthly goal is compared only with the selected dataset period, never an unrelated month.
-    const target=selected?goals[selected]:null;const actual=selected?sum(filteredRows(),'__faturamento'):null;
+    const period=el('goalMonth').value;
+    const valid=/^\d{4}-(0[1-9]|1[0-2])$/.test(period);
+    const target=valid?goals[period]:null, actual=valid?goalActual(period):null;
+    const reached=target&&actual!==null?100*actual/target:null;
+    el('goalPeriodLabel').textContent=valid ? new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(period+'-01T12:00:00Z')) : 'Selecione um mês';
     el('goalValue').textContent=cash(target??null);el('goalActual').textContent=cash(actual);
-    el('goalReached').textContent=percentage(target?100*actual/target:null);el('goalGap').textContent=cash(target?Math.max(0,target-actual):null);
-    el('goalNotice').textContent=!selected?'Selecione um ano e um mês nos filtros do dashboard para medir a meta.':!target?`Nenhuma meta cadastrada para ${selected}. O formulário salva o mês indicado nele; os cartões seguem os filtros do dashboard.`:`Realizado de ${selected}, sem sucata. ${actual>=target?'Meta atingida.':'Meta ainda não atingida.'} Não há projeção automática de fechamento.`;
-    if(storageError)el('goalMessage').textContent=storageError;
+    el('goalReached').textContent=percentage(reached);el('goalGap').textContent=cash(target&&actual!==null?Math.max(0,target-actual):null);
+    el('goalNotice').textContent=!valid?'Escolha o mês de referência no formulário.':actual===null?`Não há dados carregados para ${period}. A meta pode ser cadastrada, mas o realizado não foi tratado como zero.`:!target?'Cadastre uma meta para acompanhar o atingimento.':actual>=target?'Meta atingida. O percentual completo aparece no cartão.':'Resultado do mês de referência, sem sucata. Acompanhamento dos dados disponíveis, sem projeção.';
+    const progress=el('goalProgressFill');progress.style.width=`${Math.max(0,Math.min(100,reached??0))}%`;
+    progress.parentElement.setAttribute('aria-valuenow',String(Math.max(0,Math.min(100,reached??0))));
+    progress.parentElement.setAttribute('aria-valuetext',reached===null?'Sem meta ou dados':percentage(reached));
+    el('goalDelete').disabled=!target;
+    const body=el('goalTable');body.replaceChildren();
+    const entries=Object.entries(goals).sort(([a],[b])=>b.localeCompare(a));
+    for(const [month,value] of entries){const done=goalActual(month);row(body,[month,cash(value),cash(done),percentage(done===null?null:100*done/value)],()=>selectGoal(month));}
+    if(!entries.length)row(body,['Nenhuma meta cadastrada. Comece pelo formulário acima.']);
+    if(storageError){el('goalMessage').textContent=storageError;el('goalMessage').className='inline-status error';}
   }
   function download(name,content,type){const url=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
   const csv=v=>{let s=String(v);if(/^[=+@\-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
@@ -129,15 +168,27 @@
     el(prefix+'Prev').addEventListener('click',()=>{set(Math.max(0,get()-1));render();});el(prefix+'Next').addEventListener('click',()=>{set(get()+1);render();});
   }
   for(const id of ['productGroup','productOrder','productSearch'])el(id).addEventListener('input',()=>{productPage=0;renderProducts();});
-  el('goalForm').addEventListener('submit',e=>{e.preventDefault();const period=el('goalMonth').value,value=Number(el('goalAmount').value);if(!validGoals({[period]:value})){el('goalMessage').textContent='Informe um mês válido e uma meta positiva.';return;}goals[period]=value;saveGoals();});
-  el('goalMonth').addEventListener('change',()=>{el('goalAmount').value=goals[el('goalMonth').value]||'';});
-  el('goalDelete').addEventListener('click',()=>{delete goals[el('goalMonth').value];saveGoals();el('goalAmount').value='';});
-  el('goalExport').addEventListener('click',()=>download('metas-condvolt.json',JSON.stringify(goals,null,2),'application/json'));
-  el('goalImport').addEventListener('change',async()=>{try{const file=el('goalImport').files[0];if(!file)return;if(file.size>100000)throw new Error('Arquivo de metas muito grande.');const data=JSON.parse(await file.text());if(!validGoals(data))throw new Error('Arquivo de metas inválido.');if(!window.confirm('Mesclar metas do arquivo? Meses repetidos serão substituídos neste navegador.'))return;goals={...goals,...data};saveGoals();}catch(e){el('goalMessage').textContent=e.message;}finally{el('goalImport').value='';}});
+  el('goalForm').addEventListener('submit',e=>{
+    e.preventDefault();const period=el('goalMonth').value,value=parseGoal(el('goalAmount').value);
+    if(!validGoals({[period]:value})||value>1e15){el('goalMessage').textContent='Informe um mês válido e uma meta positiva. Exemplo: 15.000.000,00.';el('goalMessage').className='inline-status error';return;}
+    goals[period]=Math.round(value*100)/100;saveGoals();el('goalAmount').value=goalMoneyInput(goals[period]);
+  });
+  el('goalMonth').addEventListener('change',()=>{el('goalMessage').textContent='';selectGoal(el('goalMonth').value);});
+  el('goalDelete').addEventListener('click',()=>{const period=el('goalMonth').value;if(!goals[period])return;if(!window.confirm(`Remover a meta de ${period}?`))return;delete goals[period];saveGoals();el('goalAmount').value='';el('goalMessage').textContent='Meta removida deste navegador.';});
+  el('goalExport').addEventListener('click',()=>{download('metas-condvolt.json',JSON.stringify(goals,null,2),'application/json');el('goalMessage').textContent='Cópia das metas exportada.';});
+  el('goalImportTrigger').addEventListener('click',()=>el('goalImport').click());
+  el('goalImport').addEventListener('change',async()=>{
+    try{const file=el('goalImport').files[0];if(!file)return;el('goalImportName').textContent=file.name;if(file.size>100000)throw new Error('O arquivo deve ter até 100 KB.');
+      const data=JSON.parse(await file.text());if(!validGoals(data)||Object.values(data).some(v=>v>1e15))throw new Error('Arquivo de metas inválido. Importe um JSON exportado por este painel.');
+      if(!window.confirm('Importar as metas? Meses repetidos serão substituídos neste navegador.'))return;
+      const merged={...goals,...data};if(!validGoals(merged))throw new Error('Limite de 1.200 meses de metas excedido.');goals=merged;saveGoals();selectGoal(el('goalMonth').value);
+    }catch(e){el('goalMessage').textContent=e instanceof SyntaxError?'Não foi possível ler o JSON. Use um arquivo exportado pelo painel.':e.message;el('goalMessage').className='inline-status error';}
+    finally{el('goalImport').value='';}
+  });
   async function refresh(){
     if(!dataset)return;const version=++generation,rows=filteredRows();
     currentClients(rows);audit();renderProducts();
-    if(filterYear.value&&filterMonth.value){el('goalMonth').value=`${filterYear.value}-${filterMonth.value}`;el('goalAmount').value=goals[el('goalMonth').value]||'';}
+    if(!el('goalMonth').value){const latest=(historyEnabled?historyMonths.map(i=>i.periodo):currentRows.map(r=>r.__data?.slice(0,7))).filter(Boolean).sort().at(-1);if(latest)selectGoal(filterYear.value&&filterMonth.value?`${filterYear.value}-${filterMonth.value}`:latest);}
     renderGoal();el('abcNotice').textContent='Consultando o recorte de comparação…';
     try{
       const result=await priorRows(rows);if(version!==generation)return;
